@@ -112,7 +112,7 @@
     <div class="kicker">Familienkalender</div>
     <h1>Bedienungsanleitung</h1>
     <p class="lead">Alles für den Familienalltag an einem Ort – Kalender, Aufgaben, Routinen, Mahlzeiten, Einkaufslisten, Geburtstage, Notizen, Punkte und Arbeitszeit. Ohne Konto, ohne Abo.</p>
-    <div class="meta">Version v1.5.72 · Stand 27. Dezember 2026 · Alle Daten bleiben lokal in diesem Browser.</div>
+    <div class="meta">Version v1.5.73 · Stand 27. Dezember 2026 · Alle Daten bleiben lokal in diesem Browser.</div>
   </header>
 
   <nav class="toc">
@@ -250,7 +250,7 @@
   </div>
 
   <h2 id="s6"><span class="n">6</span> Aufgaben</h2>
-  <p>Aufgaben öffnest du über den Reiter <strong>Aufgaben</strong> (Liste mit Suche und Alle/Offen/Erledigt) oder über <strong>+ Aufgabe</strong>. Der Dialog ist genauso aufgebaut wie der Termin-Dialog: Titel und Bereich <strong>in einer Zeile</strong>, darunter der Schalter <strong>Ganztägig</strong>, dann <strong>Beginn</strong> und <strong>Ende</strong> als zwei Zeilen mit den Dauer-Chips, danach Punkte und Wiederholung sowie die Notiz. Die Aktionsleiste unten bleibt beim Scrollen immer sichtbar.</p>
+  <p>Aufgaben öffnest du über den Reiter <strong>Aufgaben</strong> (Liste mit Suche und Alle / Offen / Erledigt / <strong>1-2-3</strong>) oder über <strong>+ Aufgabe</strong>. Der Dialog ist genauso aufgebaut wie der Termin-Dialog: Titel und Bereich <strong>in einer Zeile</strong>, darunter der Schalter <strong>Ganztägig</strong>, dann <strong>Beginn</strong> und <strong>Ende</strong> als zwei Zeilen mit den Dauer-Chips, danach Punkte und Wiederholung, die <strong>Priorität (1-2-3-Technik)</strong> sowie die Notiz. Die Aktionsleiste unten bleibt beim Scrollen immer sichtbar.</p>
   <table>
     <thead><tr><th>Feld</th><th>Bedeutung</th></tr></thead>
     <tbody>
@@ -262,6 +262,7 @@
       <tr><td>Dauer (Chips)</td><td><span class="kbd">15 Min</span>, <span class="kbd">30 Min</span>, <span class="kbd">1 Std</span>, <span class="kbd">2 Std</span>, <span class="kbd">Ganztägig</span> statt des alten Dauer-Felds. Ein Klick setzt die Endzeit passend zur Anfangszeit (bei einer <strong>neuen Aufgabe</strong> ist <strong>30 Minuten</strong> vorbelegt); ändert man die Anfangszeit, zieht das Ende automatisch mit.</td></tr>
       <tr><td>Punkte fürs Abhaken</td><td>Wie viele Punkte das Erledigen einbringt (Standard 1).</td></tr>
       <tr><td>Wiederholung</td><td>Einmalig, täglich, wöchentlich, monatlich, vierteljährlich, jährlich. Der Hinweistext darunter erscheint nur, wenn nicht „Einmalig" gewählt ist.</td></tr>
+      <tr><td>Priorität (1-2-3-Technik)</td><td>Chips <span class="kbd">Backlog</span>, <span class="kbd">1 · Top</span>, <span class="kbd">2 · Wichtig</span>, <span class="kbd">3 · Klein</span> (bei Routinen ausgeblendet). Der Hinweis daneben zeigt die heutige Belegung: <strong>1 × 1</strong>, <strong>2 × 2</strong>, <strong>3 × 3</strong> als Orientierung, kein Zwang.</td></tr>
       <tr><td>Notiz</td><td>Details, wer dran ist usw.</td></tr>
     </tbody>
   </table>
@@ -269,6 +270,14 @@
     <li><strong>Abhaken</strong> geht direkt in der Liste über das runde Häkchen.</li>
     <li><strong>Überfällige</strong> Aufgaben sind rot markiert; bei der Gruppe steht die Anzahl überfälliger Einträge in einem roten Zähler.</li>
     <li><strong>Erledigte</strong> sind durchgestrichen; mit der Filterung „Erledigt" kannst du sie ansehen oder wieder öffnen.</li>
+  </ul>
+  <h3>1-2-3-Technik (tägliche Priorisierung)</h3>
+  <p>Nach der 1-2-3-Methode legst du morgens fest: <strong>1</strong> wichtigste/zeitkritischste Aufgabe, <strong>2</strong> weitere wichtige Aufgaben, <strong>3</strong> kleinere Aufgaben für heute – und arbeitest in dieser Reihenfolge. Im Reiter <strong>Aufgaben</strong> steht dafür der Filter <strong>1-2-3</strong> neben Alle / Offen / Erledigt:</p>
+  <ul>
+    <li>Die Ansicht gruppiert in <strong>1 · Wichtigste Aufgabe</strong>, <strong>2 · Zwei weitere wichtige Aufgaben</strong>, <strong>3 · Drei kleinere Aufgaben für heute</strong> (jeweils mit Zähler z.&nbsp;B. „1 / 1"), darunter <strong>Backlog</strong> für alle offenen Aufgaben ohne Priorität und <strong>Erledigt</strong>. Leere Plätze bleiben als Hinweis sichtbar.</li>
+    <li>Die Priorität weist du direkt in jeder Zeile über die Auswahl <strong>Backlog / 1 / 2 / 3</strong> zu oder im Aufgaben-Dialog über die Chips.</li>
+    <li>Aufgaben mit Priorität 1–3 tragen ein farbiges <strong>Badge</strong> (1 rot, 2 gelb, 3 blau) – auch im normalen Aufgabenfilter und im <strong>Kalender-Seitenpanel</strong>. Innerhalb der Datumgruppen werden priorisierte Aufgaben zuerst sortiert.</li>
+    <li><strong>Täglicher Reset:</strong> Die Priorisierung gilt nur für den aktuellen Tag. Am nächsten Tag werden die Werte automatisch auf <strong>Backlog</strong> zurückgesetzt; die Aufgaben selbst bleiben erhalten und werden neu sortiert. Die Technik ist freiwillig – das 6er-Limit (1+2+3) ist ein Hinweis, kein Zwang.</li>
   </ul>
 
   <h2 id="s7"><span class="n">7</span> Routinen</h2>
@@ -426,7 +435,7 @@
   </div>
 
   <hr>
-  <p class="small">Familienkalender · Bedienungsanleitung zu Version v1.5.72 · Stand 27. Dezember 2026. Mit ♥ für den Familienalltag.</p>
+  <p class="small">Familienkalender · Bedienungsanleitung zu Version v1.5.73 · Stand 27. Dezember 2026. Mit ♥ für den Familienalltag.</p>
 
 </div>
 </body>

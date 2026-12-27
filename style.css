@@ -574,6 +574,30 @@ body.cal-day #view-cal .cal-side .side-top{display:none}
 .due-when{white-space:nowrap;font-variant-numeric:tabular-nums}
 .cat-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#64748b;margin-right:7px;vertical-align:middle;flex:none}
 .meta-next{color:#7dd3fc}
+/* 1-2-3-Priorisierung: Badge, Schnellwahl und Gruppen */
+.prio-badge{
+  display:inline-grid;place-items:center;flex:none;
+  min-width:18px;height:18px;padding:0 5px;border-radius:6px;
+  font-size:11px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;
+}
+.prio-badge.p1{background:rgba(248,113,113,.2);color:#fca5a5;box-shadow:inset 0 0 0 1px rgba(248,113,113,.5)}
+.prio-badge.p2{background:rgba(245,165,36,.2);color:#fcd34d;box-shadow:inset 0 0 0 1px rgba(245,165,36,.5)}
+.prio-badge.p3{background:rgba(125,211,252,.16);color:#7dd3fc;box-shadow:inset 0 0 0 1px rgba(125,211,252,.45)}
+.prio-select{
+  flex:none;margin-left:auto;background:var(--card2);border:1px solid var(--line);
+  border-radius:8px;color:var(--txt);font-size:11.5px;font-weight:650;
+  padding:4px 6px;cursor:pointer;
+}
+.prio-select:focus{outline:2px solid rgba(245,165,36,.45);outline-offset:1px}
+.item.prio-row .it-actions{margin-left:0}
+.tgroup.prio-g1{color:#fca5a5}
+.tgroup.prio-g2{color:#fcd34d}
+.tgroup.prio-g3{color:#7dd3fc}
+.tgroup .prio-count{font-weight:600;text-transform:none;letter-spacing:0;opacity:.85;font-size:11px}
+.prio-empty{
+  font-size:12px;color:var(--muted);opacity:.75;padding:7px 10px;margin-bottom:8px;
+  border:1px dashed var(--line);border-radius:10px;
+}
 /* Gruppen-Überschriften in den kompakten Panels etwas enger als auf den Seiten */
 #calTasksList .tgroup{margin:10px 2px 6px}
 #calTasksList .tgroup:first-child{margin-top:0}
@@ -1146,6 +1170,8 @@ body.cal-day #view-cal .cal-side .side-top{display:none}
 
 /* Sehr schmale Geräte bzw. große Systemschrift */
 @media (max-width:400px){
+  #taskSeg{gap:4px}
+  #taskSeg .segbtn{padding:7px 7px;font-size:11.5px}
   .topbar-main{gap:8px}
   .tab{padding-right:22px;font-size:12.5px}
   .brand{font-size:14.5px}

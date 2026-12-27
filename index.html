@@ -8,7 +8,7 @@
 <meta http-equiv="Expires" content="0">
 <title>Familienkalender – Ordnung im Alltag ohne Abo</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23f5a524%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23f43f5e%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22url%28%23a%29%22%2F%3E%0A%3Crect%20x%3D%2221%22%20y%3D%229%22%20width%3D%225%22%20height%3D%2213%22%20rx%3D%222.5%22%20fill%3D%22%23fff%22%2F%3E%0A%3Crect%20x%3D%2238%22%20y%3D%229%22%20width%3D%225%22%20height%3D%2213%22%20rx%3D%222.5%22%20fill%3D%22%23fff%22%2F%3E%0A%3Cpath%20d%3D%22M13%2022a6%206%200%200%201%206-6h26a6%206%200%200%201%206%206v4H13z%22%20fill%3D%22%23101827%22%2F%3E%0A%3Crect%20x%3D%2213%22%20y%3D%2224%22%20width%3D%2238%22%20height%3D%2226%22%20rx%3D%226%22%20fill%3D%22%23fff%22%2F%3E%0A%3Crect%20x%3D%2213%22%20y%3D%2244%22%20width%3D%2238%22%20height%3D%226%22%20fill%3D%22%23fff%22%2F%3E%0A%3Cg%20fill%3D%22%23c3cede%22%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2234%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2234%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2243%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2243%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%0A%3Ccircle%20cx%3D%2232%22%20cy%3D%2243%22%20r%3D%225%22%20fill%3D%22%23f43f5e%22%2F%3E%0A%3C%2Fsvg%3E">
-<link rel="stylesheet" href="style.css?v=1.5.72">
+<link rel="stylesheet" href="style.css?v=1.5.73">
 </head>
 <body>
 
@@ -155,10 +155,11 @@
       <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.7"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span>
       <input id="taskSearch" class="input" placeholder="Aufgaben suchen..." style="color:#e6edf7;padding-left:28px;background:transparent;border:0;border-radius:0;outline:none;box-shadow:none">
     </div>
-    <div class="seg" id="taskSeg" style="display:flex;gap:4px;background:#0b1324;border:1px solid var(--line);border-radius:12px;padding:4px;flex-shrink:0;width:auto;min-width:180px">
+    <div class="seg" id="taskSeg" style="display:flex;gap:4px;background:#0b1324;border:1px solid var(--line);border-radius:12px;padding:4px;flex-shrink:0;width:auto;min-width:0">
       <button class="segbtn" data-seg="all">Alle</button>
       <button class="segbtn active" data-seg="open">Offen</button>
       <button class="segbtn" data-seg="done">Erledigt</button>
+      <button class="segbtn" data-seg="123" title="1-2-3-Technik: tägliche Priorisierung">1-2-3</button>
     </div>
   </div>
   <div class="card"><div class="list" id="tasksList"></div></div>
@@ -468,7 +469,7 @@
 
 <footer class="footer">
   <a class="foot-link" href="Bedienungsanleitung.html" target="_blank" rel="noopener">Bedienungsanleitung</a>
-  <span class="foot-ver">v1.5.72 (27.12.2026)</span>
+  <span class="foot-ver">v1.5.73 (27.12.2026)</span>
 </footer>
 
 <!-- ======================= MODAL: TERMIN ======================= -->
@@ -620,6 +621,16 @@
         </div>
       </div>
       <p class="note" id="tdRepeatNote" hidden>Die Aufgabe erscheint im Kalender an jedem Vorkommen ab dem Startdatum.</p>
+
+      <div class="field" id="tdPrioField">
+        <label class="fl">Priorität (1-2-3-Technik)<span id="tdPrioHint" class="muted" style="font-weight:400"></span></label>
+        <div class="dlg-chips" id="tdPrioChips" role="group" aria-label="Priorität">
+          <button type="button" class="dlg-chip" data-td-prio="0">Backlog</button>
+          <button type="button" class="dlg-chip" data-td-prio="1">1 · Top</button>
+          <button type="button" class="dlg-chip" data-td-prio="2">2 · Wichtig</button>
+          <button type="button" class="dlg-chip" data-td-prio="3">3 · Klein</button>
+        </div>
+      </div>
 
       <div class="field">
         <label class="fl" for="tdNote">Notiz</label>
@@ -849,6 +860,6 @@
     window.dispatchEvent(new Event("supabase-ready"));
   })();
 </script>
-<script src="app.js?v=1.5.72"></script>
+<script src="app.js?v=1.5.73"></script>
 </body>
 </html>

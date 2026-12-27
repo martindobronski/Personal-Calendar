@@ -47,6 +47,55 @@ function refreshFiltered(){
   try{ if(typeof renderNotes==='function') renderNotes(); }catch(e){}
   try{ if(typeof updateBadges==='function') updateBadges(); }catch(e){}
 }
+/* 1-2-3-Technik: Priorität 0 = Backlog, 1/2/3 = Tagespriorität.
+   Die Priorisierung gilt jeweils für den heutigen Tag und wird am nächsten
+   Tag automatisch in den Backlog zurückgesetzt (die Aufgaben bleiben). */
+function priorityTodayKey(){
+  const d = new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+const PRIO_LIMIT = {1:1, 2:2, 3:3};
+function validPriority(p){
+  return (p===1 || p===2 || p===3) ? p : 0;
+}
+function prioSortKey(t){
+  return validPriority(t && t.priority) || 9;
+}
+function normalizePriorities(){
+  if(!S || !Array.isArray(S.todos)) return false;
+  const day = priorityTodayKey();
+  let changed = false;
+  S.todos.forEach(function(t){
+    if(!t) return;
+    const p = validPriority(Number(t.priority));
+    if(t.priority !== p){ t.priority = p; changed = true; }
+    if(p){
+      if(t.priorityDay !== day){ t.priorityDay = day; changed = true; }
+    }else if(t.priorityDay){ delete t.priorityDay; changed = true; }
+  });
+  return changed;
+}
+function priorityCounts(){
+  normalizePriorities();
+  const c = {1:0, 2:0, 3:0};
+  (Array.isArray(S.todos)?S.todos:[]).forEach(function(t){
+    if(!t || !inProfile(t.cat)) return;
+    const p = validPriority(t.priority);
+    if(p) c[p]++;
+  });
+  return c;
+}
+function setTaskPriority(t, p){
+  if(!t) return;
+  p = validPriority(Number(p));
+  if(p){ t.priority = p; t.priorityDay = priorityTodayKey(); }
+  else{ t.priority = 0; delete t.priorityDay; }
+  save();
+  if(typeof renderTasks==="function") renderTasks();
+  if(typeof updateBadges==="function") updateBadges();
+  try{ if(typeof renderCalSide==="function") renderCalSide(); }catch(e){}
+  try{ if(typeof renderCalendar==="function") renderCalendar(); }catch(e){}
+}
 function normalizeNotes(){
   if(!Array.isArray(S.notes)) S.notes = [];
   else S.notes.forEach(function(n){
@@ -68,6 +117,7 @@ function load(){
     S.lists = [{id:uid(), name:"Einkaufsliste", items:[]}];
   }
   normalizeNotes();
+  normalizePriorities();
   if(!S.settings) S.settings = defaults().settings;
   if(!Array.isArray(S.birthdays)) S.birthdays = [];
   /* Robustheit: Tag/Monat (und Jahr) immer als Zahl. Sonst scheitert der strikte
@@ -340,6 +390,7 @@ var __el=document.getElementById("tabs"); if(__el)__el.addEventListener("click",
 });
 
 function render(){
+  try{ if(normalizePriorities()) save(); }catch(e){}
   renderProfiles();
   updateBadges();
   if(curView==="cal") renderCalendar();
@@ -2500,6 +2551,7 @@ function toggleTodo(id){
 let editingTodo = null;
 let editingRoutine = null;
 let tdMode = "task";
+let tdPriority = 0;
 var __btnNewTodo=document.getElementById("btnNewTodo"); if(__btnNewTodo) __btnNewTodo.onclick = ()=>openTodo(null);
 var __btnNewTask=document.getElementById("btnNewTask"); if(__btnNewTask) __btnNewTask.onclick = ()=>openTodo(null, "task");
 var __btnNewTaskCal=document.getElementById("btnNewTaskCal"); if(__btnNewTaskCal) __btnNewTaskCal.onclick = ()=>openTodo(null, "task");
@@ -2514,6 +2566,7 @@ function openTodo(id, mode){
   }
   const e = editingTodo || editingRoutine;
   const isR = tdMode==="routine";
+  tdPriority = isR ? 0 : validPriority(e ? e.priority : 0);
   const g = x => document.getElementById(x);
   g("tdModalTitle").textContent = e
     ? (isR ? "Routine bearbeiten" : "Aufgabe bearbeiten")
@@ -2538,6 +2591,7 @@ function openTodo(id, mode){
   g("tdResched").style.display = editingTodo ? "" : "none";
   tdLastDur = 30;            /* neue Aufgabe: 30 Minuten wie gehabt */
   tdModeSync();
+  tdPrioSync();
   tdAllDaySync();
   updateTdSpan();
   tdRepeatSync();
@@ -2551,6 +2605,18 @@ function tdModeSync(){
   document.getElementById("tdRoutineTimeField").style.display = isR ? "" : "none";
   document.getElementById("tdAllDayRow").style.display = isR ? "none" : "";
   document.getElementById("tdDtBlock").style.display = isR ? "none" : "";
+  const pf = document.getElementById("tdPrioField");
+  if(pf) pf.style.display = isR ? "none" : "";
+}
+/* 1-2-3-Priorität im Dialog: Auswahl + Hinweis auf die heutige Belegung. */
+function tdPrioSync(){
+  const c = priorityCounts();
+  const hint = document.getElementById("tdPrioHint");
+  if(hint) hint.textContent = " · heute: 1 "+c[1]+"/"+PRIO_LIMIT[1]+", 2 "+c[2]+"/"+PRIO_LIMIT[2]+", 3 "+c[3]+"/"+PRIO_LIMIT[3];
+  const box = document.getElementById("tdPrioChips");
+  if(box) box.querySelectorAll("[data-td-prio]").forEach(function(b){
+    b.classList.toggle("active", Number(b.getAttribute("data-td-prio")) === tdPriority);
+  });
 }
 /* Erklärtext nur bei wiederkehrenden Aufgaben. */
 function tdRepeatSync(){
@@ -2678,11 +2744,13 @@ document.getElementById("tdSave").onclick = ()=>{
       if(!startDate) startDate = iso(today());
       if(endTime && endTime < startTime && !endDate) endDate = iso(addDays(parseISO(startDate),1));
     }
-    const data = {title, cat, repeat, points, note, startDate, endDate, allDay, startTime, endTime};
+    const data = {title, cat, repeat, points, note, startDate, endDate, allDay, startTime, endTime, priority: tdPriority};
+    if(tdPriority) data.priorityDay = priorityTodayKey();
     const doneNow = document.getElementById("tdDone").checked;
     if(editingTodo){
       const wasDone = taskIsDone(editingTodo);
       Object.assign(editingTodo, data);
+      if(!tdPriority) delete editingTodo.priorityDay;
       if(doneNow !== wasDone) setTaskDone(editingTodo, doneNow);
     }else{
       const t = Object.assign({id:uid(), done:false, lastDone:null}, data);
@@ -2750,6 +2818,13 @@ document.getElementById("tdEndTime").onchange = tdDurRefresh;
   if(box) box.addEventListener("click", ev=>{
     const b = ev.target.closest("[data-td-dur]");
     if(b) tdChipApply(b.getAttribute("data-td-dur"));
+  });
+  const pbox = document.getElementById("tdPrioChips");
+  if(pbox) pbox.addEventListener("click", ev=>{
+    const b = ev.target.closest("[data-td-prio]");
+    if(!b) return;
+    tdPriority = validPriority(Number(b.getAttribute("data-td-prio")));
+    tdPrioSync();
   });
 })();
 
@@ -4458,6 +4533,8 @@ function catOf(x){ var c=(typeof cat==="function")?cat(x&&x.cat):null; return c|
 function taskMetaHTML(t, done, opt){
   opt=opt||{};
   var out="";
+  var p=validPriority(t && t.priority);
+  if(p && !done) out+='<span class="prio-badge p'+p+'" title="1-2-3-Priorität: '+p+'">'+p+'</span>';
   var st=taskStartTime(t), en=taskEndTime(t);
   var time=st?esc(st)+(en?"–"+esc(en):""):"";
   var od=overdueBadge(t,done);
@@ -4488,13 +4565,21 @@ function taskRowHTML(t, opt){
   var meta=taskMetaHTML(t,done,opt);
   var note=(opt.showNote && t.note)?('<div class="it-note"'+titleAttr(t.note)+'>'+esc(t.note)+'</div>'):"";
   var noteTip=(t.note && opt.noteTooltip)?(' title="'+esc(t.note)+'"'):"";
-  return '<div class="item'+(done?" done":"")+'">'
+  return '<div class="item'+(done?" done":"")+(opt.prioPicker?" prio-row":"")+'">'
     +'<button type="button" class="check'+(done?" on":"")+'" data-task-toggle="'+idx+'" title="Erledigt abhaken">✓</button>'
     +'<div'+(opt.infoOpen?' data-info-open="task" data-info-id="'+esc(t.id)+'"':'')+noteTip+'>'
     +'<div class="it-title"'+titleAttr(ttl)+'><span class="cat-dot" style="background:'+c.color+'"></span>'+esc(ttl)+'</div>'
     +(meta?'<div class="it-sub meta">'+meta+'</div>':'')
     +note
     +'</div>'
+    +(opt.prioPicker
+      ? '<select class="prio-select" data-task-prio="'+idx+'" aria-label="Priorität 1-2-3">'
+        +'<option value="0"'+(validPriority(t.priority)===0?' selected':'')+'>Backlog</option>'
+        +'<option value="1"'+(validPriority(t.priority)===1?' selected':'')+'>1 · Top</option>'
+        +'<option value="2"'+(validPriority(t.priority)===2?' selected':'')+'>2 · Wichtig</option>'
+        +'<option value="3"'+(validPriority(t.priority)===3?' selected':'')+'>3 · Klein</option>'
+        +'</select>'
+      : '')
     +'<div class="it-actions"><button type="button" class="menu-toggle" title="Aktionen" aria-label="Aktionen">'+ICON_MORE+'</button>'
     +'<button type="button" class="btn sm act" data-task-edit="'+idx+'" title="Bearbeiten">'+ICON_EDIT+'</button>'
     +'<button type="button" class="btn sm act del" data-task-del="'+idx+'" title="Löschen">'+ICON_TRASH+'</button></div>'
@@ -4532,6 +4617,39 @@ function taskGroupsHTML(items, rowOpt){
   html+=grp("Demnächst", g.demnaechst, {});
   html+=grp("Ohne Datum", g.ohne, {});
   html+=grp("Erledigt", g.erledigt, {});
+  return html;
+}
+/* 1-2-3-Ansicht: Gruppen 1 / 2 / 3 nach dem täglichen Ritual, darunter
+   Backlog (alle offenen Aufgaben ohne Priorität) und Erledigt. */
+function prioGroupsHTML(items, rowOpt){
+  var g={1:[],2:[],3:[],backlog:[],erledigt:[]};
+  (items||[]).forEach(function(t){
+    if(taskIsDone(t)){ g.erledigt.push(t); return; }
+    var p=validPriority(t.priority);
+    if(p) g[p].push(t); else g.backlog.push(t);
+  });
+  var labels={
+    1:"1 · Wichtigste Aufgabe",
+    2:"2 · Zwei weitere wichtige Aufgaben",
+    3:"3 · Drei kleinere Aufgaben für heute"
+  };
+  function grp(p){
+    var arr=g[p];
+    var head='<div class="tgroup prio-g'+p+'">'+labels[p]+' <span class="prio-count">'+arr.length+" / "+PRIO_LIMIT[p]+'</span></div>';
+    var body=arr.length
+      ? arr.map(function(t){ return taskRowHTML(t, Object.assign({}, rowOpt, {prioPicker:true})); }).join("")
+      : '<div class="prio-empty">Noch frei – Aufgabe hierhin zuordnen</div>';
+    return head+body;
+  }
+  var html=grp(1)+grp(2)+grp(3);
+  if(g.backlog.length){
+    html+='<div class="tgroup prio-backlog">Backlog <span class="prio-count">'+g.backlog.length+'</span></div>';
+    html+=g.backlog.map(function(t){ return taskRowHTML(t, Object.assign({}, rowOpt, {prioPicker:true})); }).join("");
+  }
+  if(g.erledigt.length){
+    html+='<div class="tgroup">Erledigt ('+g.erledigt.length+')</div>';
+    html+=g.erledigt.map(function(t){ return taskRowHTML(t, Object.assign({}, rowOpt, {prioPicker:false})); }).join("");
+  }
   return html;
 }
 function routineMetaHTML(r, done, opt){
@@ -4592,14 +4710,25 @@ function renderTasks(){
       return true;
     });
     items.sort(function(a,b){
+      if(filter==="123"){
+        var pa=prioSortKey(a), pb=prioSortKey(b);
+        if(pa!==pb) return pa-pb;
+      }
       var da=taskDate(a)?parseISO(taskDate(a)).getTime():Number.POSITIVE_INFINITY;
       var db=taskDate(b)?parseISO(taskDate(b)).getTime():Number.POSITIVE_INFINITY;
       if(da!==db) return da-db;
       var tma=taskStartTime(a)||"99:99", tmb=taskStartTime(b)||"99:99";
       if(tma!==tmb) return tma<tmb?-1:1;
+      if(filter!=="123" && !taskIsDone(a) && !taskIsDone(b)){
+        var qa=prioSortKey(a), qb=prioSortKey(b);
+        if(qa!==qb) return qa-qb;
+      }
       var ta=a.title||""; var tb=b.title||""; if(ta<tb) return -1; if(ta>tb) return 1; return 0;
     });
     if(!items.length){ list.innerHTML='<div class="empty"><span class="big">🗒️</span>Keine Aufgaben vorhanden.</div>'; }
+    else if(filter==="123"){
+      list.innerHTML=prioGroupsHTML(items, {showNote:true});
+    }
     else {
       list.innerHTML=taskGroupsHTML(items, {showNote:true});
     }
@@ -4921,6 +5050,8 @@ function renderCalSide(){
         if(da2!==db2) return da2-db2;
         var tma=taskStartTime(a)||"99:99", tmb=taskStartTime(b)||"99:99";
         if(tma!==tmb) return tma<tmb?-1:1;
+        var pa=prioSortKey(a), pb=prioSortKey(b);
+        if(pa!==pb) return pa-pb;
         var ta=a.title||""; var tb=b.title||""; if(ta<tb) return -1; if(ta>tb) return 1; return 0;
       });
       // move done to bottom
@@ -5026,6 +5157,13 @@ if(__addWd) __addWd.onclick=function(){
       if(typeof renderTasks==="function") renderTasks();
     });
   }
+  var tl=document.getElementById("tasksList");
+  if(tl) tl.addEventListener("change", function(e){
+    var sel=e.target.closest("[data-task-prio]");
+    if(!sel) return;
+    var idx=Number(sel.getAttribute("data-task-prio"));
+    if(!isNaN(idx) && Array.isArray(S.todos) && S.todos[idx]) setTaskPriority(S.todos[idx], sel.value);
+  });
 })();
 (function(){
   var seg=document.getElementById("routineSeg");
@@ -5227,6 +5365,7 @@ function cloudApplyRemote(data, remoteAt){
     S = Object.assign(defaults(), data);
     if(!S.lists || !S.lists.length) S.lists = [{id:uid(), name:"Einkaufsliste", items:[]}];
     normalizeNotes();
+    normalizePriorities();
     if(!S.settings) S.settings = defaults().settings;
     if(!Array.isArray(S.birthdays)) S.birthdays = [];
     curList = null;
