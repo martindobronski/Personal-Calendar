@@ -111,8 +111,8 @@
   <header class="cover">
     <div class="kicker">Familienkalender</div>
     <h1>Bedienungsanleitung</h1>
-    <p class="lead">Alles für den Familienalltag an einem Ort – Kalender, Aufgaben, Routinen, Mahlzeiten, Listen, Punkte und Arbeitszeit. Ohne Konto, ohne Abo.</p>
-    <div class="meta">Version v1.5.62 · Stand 15. Oktober 2026 · Alle Daten bleiben lokal in diesem Browser.</div>
+    <p class="lead">Alles für den Familienalltag an einem Ort – Kalender, Aufgaben, Routinen, Mahlzeiten, Einkaufslisten, Geburtstage, Notizen, Punkte und Arbeitszeit. Ohne Konto, ohne Abo.</p>
+    <div class="meta">Version v1.5.70 · Stand 27. Dezember 2026 · Alle Daten bleiben lokal in diesem Browser.</div>
   </header>
 
   <nav class="toc">
@@ -125,13 +125,15 @@
     <a href="#s7">7 · Routinen</a>
     <a href="#s8">8 · Neu planen</a>
     <a href="#s9">9 · Mahlzeiten</a>
-    <a href="#s10">10 · Listen &amp; Geburtstage</a>
-    <a href="#s11">11 · Punkte &amp; Belohnungen</a>
-    <a href="#s12">12 · Arbeitszeit</a>
-    <a href="#s13">13 · Suche &amp; Erinnerungen</a>
-    <a href="#s14">14 · Einstellungen</a>
-    <a href="#s15">15 · Tastenkürzel</a>
-    <a href="#s16">16 · Datenspeicherung &amp; Backup</a>
+    <a href="#s10">10 · Einkaufslisten</a>
+    <a href="#s11">11 · Geburtstage</a>
+    <a href="#s12">12 · Notizen</a>
+    <a href="#s13">13 · Punkte &amp; Belohnungen</a>
+    <a href="#s14">14 · Arbeitszeit</a>
+    <a href="#s15">15 · Suche &amp; Erinnerungen</a>
+    <a href="#s16">16 · Einstellungen</a>
+    <a href="#s17">17 · Tastenkürzel</a>
+    <a href="#s18">18 · Datenspeicherung &amp; Backup</a>
   </nav>
 
   <h2 id="s1"><span class="n">1</span> Aufbau der Oberfläche</h2>
@@ -142,12 +144,14 @@
     <li><strong>Aufgaben</strong> – alle To-Dos mit Punkten</li>
     <li><strong>Routinen</strong> – wiederkehrende Tätigkeiten</li>
     <li><strong>Mahlzeiten</strong> – Wochen-Speiseplan</li>
-    <li><strong>Listen</strong> – Einkaufslisten &amp; Co. sowie Geburtstage</li>
+    <li><strong>Einkaufslisten</strong> – Einkaufslisten &amp; Co.</li>
+    <li><strong>Geburtstage</strong> – Geburtstagsliste mit Countdown und Druckansicht</li>
+    <li><strong>Notizen</strong> – freies Notizbuch für Gedanken und Ideen</li>
     <li><strong>Punkte</strong> – Punktestand, Belohnungen, Verlauf</li>
     <li><strong>Arbeitszeit</strong> – Stechuhr, Soll/Saldo, Verlauf</li>
     <li><strong>Einstellungen</strong> – Bereiche, Darstellung, Backup</li>
   </ul>
-  <p>Rechts neben den Reitern sitzt die <strong>Suche</strong> (Lupe). Sie durchsucht Termine, Aufgaben und Routinen.</p>
+  <p>Rechts neben den Reitern sitzt die <strong>Suche</strong> (Lupe). Sie durchsucht Termine, Aufgaben, Routinen und Notizen.</p>
   <p>Rechts neben dem Kalender liegen die <strong>Seitenpanels</strong> (Agenda, Aufgaben, Routinen). Ihre Breite lässt sich am Computer frei einstellen: Die schmale <strong>Trennlinie</strong> zwischen Kalender und Panels einfach mit der Maus ziehen – nach links werden die Panels breiter, nach rechts schmaler. Der Kalender nimmt automatisch die übrig gebliebene Breite ein, die Panels (z.&nbsp;B. Aufgaben und Routinen) passen sich mit an. Die eingestellte Breite wird <strong>gespeichert</strong> und ist beim nächsten Öffnen wieder da; ein <strong>Doppelklick</strong> auf die Trennlinie stellt den Standard wieder her.</p>
   <div class="box">
     <div class="bt">Am Smartphone</div>
@@ -192,6 +196,7 @@
   <ul>
     <li><strong>+ Termin</strong> – legt einen neuen Termin am gewählten Tag an.</li>
     <li><strong>+ Aufgabe</strong> – legt eine neue Aufgabe an.</li>
+    <li><strong>+ Notiz</strong> – wechselt zum Reiter <strong>Notizen</strong> und setzt den Cursor direkt in das Feld für eine neue Notiz.</li>
     <li>Läuft die Arbeitszeit, erscheint links ein kleiner <strong>Arbeitszeit-Chip</strong> (springt zur Arbeitszeit).</li>
     <li><strong>Saldo</strong> – zeigt den heutigen Arbeitszeit-Saldo, außer am Wochenende sowie an Urlaubs-, Frei- und Krankheitstagen.</li>
   </ul>
@@ -299,27 +304,40 @@
     <li>Optional Zutaten eingeben – eine pro Zeile. Sie werden gespeichert.</li>
     <li>Mit <strong>Speichern</strong> übernehmen. Eine leere Zelle entfernt den Eintrag wieder.</li>
   </ol>
-  <p>Mit <span class="kbd">‹</span> / <span class="kbd">›</span> blätterst du Woche für Woche, <strong>Diese Woche</strong> springt zur aktuellen Woche. Der Button <strong>🧺 Einkaufsliste</strong> wechselt direkt zu den Listen.</p>
+  <p>Mit <span class="kbd">‹</span> / <span class="kbd">›</span> blätterst du Woche für Woche, <strong>Diese Woche</strong> springt zur aktuellen Woche. Der Button <strong>🧺 Einkaufsliste</strong> wechselt direkt zu den <strong>Einkaufslisten</strong>.</p>
   <p>Der <strong>heutige Tag</strong> ist in der Tabelle hervorgehoben: Die Tagesspalte ist farblich abgesetzt (Überschrift farbig, Zellen mit farbigem Rahmen und hellem Hintergrund), damit du auf einen Blick siehst, wo du gerade einträgst.</p>
 
-  <h2 id="s10"><span class="n">10</span> Listen &amp; Geburtstage</h2>
-  <h3>Listen (z. B. Einkaufsliste)</h3>
+  <h2 id="s10"><span class="n">10</span> Einkaufslisten</h2>
+  <p>Der Reiter <strong>Einkaufslisten</strong> enthält deine Listen (z. B. Einkaufsliste); Geburtstage und Notizen haben jetzt eigene Reiter.</p>
   <ul>
     <li>Mehrere Listen möglich: oben die Reiter, mit <strong>+ Neue Liste</strong> anlegen, über das Bearbeiten-Symbol umbenennen oder löschen.</li>
     <li><strong>Einträge:</strong> Text eintippen (plus optionale <strong>Menge</strong>, z. B. „2 l"), dann <strong>Hinzufügen</strong> oder <span class="kbd">Enter</span>.</li>
     <li>Eintrag abhaken, um ihn zu erledigen; mit <strong>Erledigte entfernen</strong> werden alle abgehakten gelöscht.</li>
     <li>Rechts zeigt die <strong>Fortschritts-Anzeige</strong> den Prozentanteil der erledigten Einträge.</li>
   </ul>
-  <h3>Geburtstage</h3>
-  <p>Geburtstage liegen unten auf der Listen-Seite in einem eigenen Bereich.</p>
+
+  <h2 id="s11"><span class="n">11</span> Geburtstage</h2>
+  <p>Geburtstage haben einen eigenen Reiter <strong>Geburtstage</strong>.</p>
   <ul>
     <li>Anlegen über <strong>+ Geburtstag</strong>: Name, Tag, Monat und optional das Jahr (für die Altersanzeige).</li>
+    <li><strong>Notiz:</strong> Im Dialog gibt es ein mehrzeiliges Feld <strong>Notiz</strong> für Bemerkungen zur Person (z. B. Lieblingsblumen, Geschenkideen, Allergien). Die Notiz wird nur im Bearbeitungsdialog angezeigt – nicht in der Liste und nicht im Ausdruck.</li>
     <li>Die Liste ist <strong>nach Tag und Monat sortiert</strong> (Januar → Dezember). Oben steht der nächste Geburtstag mit Countdown.</li>
+    <li><strong>Drucken:</strong> Der Button <strong>Drucken</strong> im Geburtstags-Bereich öffnet den Druckdialog und gibt nur die Liste als helle Tabelle aus (Datum, Name, Jahrgang, Alter) – ohne Kalender-Oberfläche.</li>
     <li>Geburtstage erscheinen zusätzlich als kleiner Chip im Kalender und in der Ganztägig-Zeile der Tagesansicht.</li>
     <li><strong>Vorwarnung:</strong> Am Tag vor einem Geburtstag erscheint ein Hinweis „Geburtstag morgen" – und ein dezenter Hinweis bereits im Kalender (heute) sowie in der Tagesansicht.</li>
   </ul>
 
-  <h2 id="s11"><span class="n">11</span> Punkte &amp; Belohnungen</h2>
+  <h2 id="s12"><span class="n">12</span> Notizen</h2>
+  <p>Der Reiter <strong>Notizen</strong> ist ein einfaches Notizbuch für Gedanken, Ideen und alles, was nicht in Termine oder Aufgaben passt. Auch über <strong>+ Notiz</strong> in der Kalender-Kopfleiste oder <span class="kbd">Alt</span> + <span class="kbd">N</span> kommst du direkt dorthin.</p>
+  <ul>
+    <li><strong>Schnell erfassen:</strong> oben Titel (optional) und Text eingeben und mit <strong>Notiz speichern</strong> oder <span class="kbd">Strg</span>/<span class="kbd">Cmd</span> + <span class="kbd">Enter</span> ablegen.</li>
+    <li><strong>Bearbeiten:</strong> Klick auf eine Notiz (oder das Stift-Symbol) öffnet den Editor direkt in der Karte; <span class="kbd">Strg</span>/<span class="kbd">Cmd</span> + <span class="kbd">Enter</span> speichert, <span class="kbd">Esc</span> bricht ab.</li>
+    <li><strong>Anheften:</strong> Mit 📌 bleibt eine Notiz ganz oben; ansonsten stehen Notizen nach zuletzt geändert.</li>
+    <li><strong>Löschen:</strong> Das Papierkorb-Symbol entfernt die Notiz und bietet kurz <strong>Rückgängig</strong> an.</li>
+    <li>Notizen werden im lokalen Speicher gesichert, sind in der <strong>Suche</strong> enthalten und nehmen automatisch an JSON-Backup, Import und optionalem Cloud-Sync teil.</li>
+  </ul>
+
+  <h2 id="s13"><span class="n">13</span> Punkte &amp; Belohnungen</h2>
   <p>Fürs Abhaken von Aufgaben und Routinen sammelst du <strong>Punkte</strong> (je Eintrag einstellbar). Der Reiter <strong>Punkte</strong> zeigt:</p>
   <ul>
     <li><strong>Punktestand</strong> und einen Fortschrittsbalken zur nächsten Belohnung.</li>
@@ -328,7 +346,7 @@
   </ul>
   <p>Nimmst du ein Häkchen wieder weg, werden die Punkte automatisch zurückgebucht.</p>
 
-  <h2 id="s12"><span class="n">12</span> Arbeitszeit</h2>
+  <h2 id="s14"><span class="n">14</span> Arbeitszeit</h2>
   <p>Die Stechuhr erfasst deine Arbeitszeit pro Tag. Oben siehst du eine große laufende Uhr, darunter die Kennzahlen <strong>Anwesend</strong>, <strong>Pause</strong>, <strong>Arbeitszeit</strong>, <strong>Soll</strong> (7:36 h) und <strong>Saldo</strong>.</p>
   <ul>
     <li><strong>Start / Stopp</strong> – beginnt bzw. beendet einen Zeitraum. Eine laufende Zeit wird live mitgezählt.</li>
@@ -346,9 +364,9 @@
   <p>Zusätzlich lassen sich mehrere <strong>Zeiträume</strong> (Kommt/Geht) pflegen. „Geht" leer lassen, solange die Zeit noch läuft. Die <strong>Pausen</strong> berechnet die App automatisch nach der Länge der Anwesenheit; eine bezahlte Frühstückspause kann in den Einstellungen hinterlegt werden.</p>
   <p>Der <strong>Verlauf</strong> listet vergangene Tage, filterbar nach Zeitraum (Monatsauswahl) und per Suche (Datum oder „Urlaub"/„Freizeit").</p>
 
-  <h2 id="s13"><span class="n">13</span> Suche &amp; Erinnerungen</h2>
+  <h2 id="s15"><span class="n">15</span> Suche &amp; Erinnerungen</h2>
   <h3>Suche</h3>
-  <p>Mit <span class="kbd">Strg</span>/<span class="kbd">Cmd</span> + <span class="kbd">K</span> oder Klick auf die Lupe öffnest du die Suche. Sie durchsucht <strong>Termine, Aufgaben und Routinen</strong> (Titel, Notiz, Bereich, Datum, Punkte, Status). Das Ergebnis ist eine Liste, aus der du direkt öffnen, bearbeiten, löschen oder kopieren kannst.</p>
+  <p>Mit <span class="kbd">Strg</span>/<span class="kbd">Cmd</span> + <span class="kbd">K</span> oder Klick auf die Lupe öffnest du die Suche. Sie durchsucht <strong>Termine, Aufgaben, Routinen und Notizen</strong> (Titel, Text bzw. Notiz, Bereich, Datum, Punkte, Status). Das Ergebnis ist eine Liste, aus der du direkt öffnen, bearbeiten, löschen oder kopieren kannst; ein Klick auf eine Notiz springt zum Reiter „Notizen“ und öffnet sie zum Bearbeiten.</p>
   <h3>Erinnerungen</h3>
   <p>Die App erinnert automatisch an fällige Einträge, solange die Seite geöffnet ist. Zum Zeitpunkt des Termins (bzw. 08:00 bei ganztägigen Einträgen) erscheint ein Fenster „🔔 Erinnerung". Dort kannst du den Eintrag als erledigt markieren oder <strong>verschieben</strong> – mit einem Klick:</p>
   <ul>
@@ -357,7 +375,7 @@
   </ul>
   <p>Bei ganztägigen Einträgen stehen nur <strong>Morgen</strong> zur Verfügung. Für Termine kannst du zusätzlich unter <strong>Genaue Zeit</strong> eine exakte Startzeit wählen und mit <strong>Übernehmen</strong> setzen. Nach dem Verschieben verschwindet der Eintrag aus dem Dialog und die Erinnerung meldet sich zum neuen Zeitpunkt erneut.</p>
 
-  <h2 id="s14"><span class="n">14</span> Einstellungen</h2>
+  <h2 id="s16"><span class="n">16</span> Einstellungen</h2>
   <table>
     <thead><tr><th>Bereich</th><th>Optionen</th></tr></thead>
     <tbody>
@@ -371,21 +389,23 @@
     </tbody>
   </table>
 
-  <h2 id="s15"><span class="n">15</span> Tastenkürzel</h2>
+  <h2 id="s17"><span class="n">17</span> Tastenkürzel</h2>
   <table>
     <thead><tr><th>Kürzel</th><th>Wirkung</th></tr></thead>
     <tbody>
       <tr><td><span class="kbd">←</span> / <span class="kbd">→</span></td><td>Im Kalender: vorheriger/nächster Monat (in der Tagesansicht: vorheriger/nächster Tag; in der 4-Tage-Ansicht: vier Tage vor/zurück).</td></tr>
       <tr><td><span class="kbd">T</span></td><td>Springt zu „Heute".</td></tr>
       <tr><td><span class="kbd">N</span></td><td>Neuen Termin anlegen.</td></tr>
-      <tr><td><span class="kbd">Esc</span></td><td>Dialog schließen bzw. Kopiermodus/Suche abbrechen.</td></tr>
+      <tr><td><span class="kbd">Alt</span> + <span class="kbd">N</span></td><td>Zum Reiter „Notizen“ wechseln und eine neue Notiz eingeben.</td></tr>
+      <tr><td><span class="kbd">Strg</span>/<span class="kbd">Cmd</span> + <span class="kbd">Enter</span></td><td>Im Notizfeld eine neue Notiz speichern bzw. die bearbeitete Notiz übernehmen.</td></tr>
+      <tr><td><span class="kbd">Esc</span></td><td>Dialog schließen bzw. Kopiermodus/Suche/Notizbearbeitung abbrechen.</td></tr>
       <tr><td><span class="kbd">Strg</span>/<span class="kbd">Cmd</span> + <span class="kbd">K</span></td><td>Suche öffnen/schließen.</td></tr>
       <tr><td><span class="kbd">←</span> / <span class="kbd">→</span></td><td>Wenn die <strong>Trennlinie</strong> der Kalender-Panels angewählt ist (Tab): Spaltenbreite ändern; mit <span class="kbd">Shift</span> in großen Schritten, <span class="kbd">Pos1</span>/<span class="kbd">Ende</span> für Minimum/Maximum.</td></tr>
     </tbody>
   </table>
   <p class="small">Die Kürzel <span class="kbd">←</span>/<span class="kbd">→</span>, <span class="kbd">T</span> und <span class="kbd">N</span> wirken nur im Kalender und nicht, während ein Eingabefeld aktiv ist.</p>
 
-  <h2 id="s16"><span class="n">16</span> Datenspeicherung &amp; Backup</h2>
+  <h2 id="s18"><span class="n">18</span> Datenspeicherung &amp; Backup</h2>
   <p>Alle Daten liegen <strong>ausschließlich lokal</strong> in diesem Browser (<code>localStorage</code>). Es gibt kein Konto, keinen Server und kein Tracking.</p>
   <div class="box">
     <div class="bt">Wichtig</div>
@@ -405,7 +425,7 @@
   </div>
 
   <hr>
-  <p class="small">Familienkalender · Bedienungsanleitung zu Version v1.5.62 · Stand 15. Oktober 2026. Mit ♥ für den Familienalltag.</p>
+  <p class="small">Familienkalender · Bedienungsanleitung zu Version v1.5.70 · Stand 27. Dezember 2026. Mit ♥ für den Familienalltag.</p>
 
 </div>
 </body>

@@ -641,6 +641,7 @@ body.cal-day #view-cal .cal-side .side-top{display:none}
 .bd-date b{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
 .bd-date span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:2px}
 .bd-main{flex:1 1 auto;min-width:0;cursor:pointer}
+.bd-note-input{min-height:84px;resize:vertical;line-height:1.45}
 .bd-chip{
   flex:none;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;
   background:var(--card2);border:1px solid var(--line);color:var(--muted);white-space:nowrap;
@@ -1157,5 +1158,74 @@ body.cal-day #view-cal .cal-side .side-top{display:none}
   .day .plus{width:16px;height:16px;font-size:12px;margin-left:auto}
   .ev{font-size:10px}
   .meals-table{min-width:600px}
+}
+
+/* ---------- Notizen (Notizbuch) ---------- */
+.note-quick{
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;
+}
+.note-quick input[type=text]{
+  font-weight:650;margin-bottom:8px;
+}
+.note-quick textarea{resize:vertical;min-height:76px;line-height:1.5}
+#notesList{display:flex;flex-direction:column;gap:10px}
+.note-card{
+  background:#141d30;border:1px solid var(--line);border-left:3px solid var(--accent2);
+  border-radius:12px;padding:11px 13px;cursor:pointer;transition:border-color .12s,background .12s;
+}
+.note-card:hover{border-color:var(--accent2);background:#18233a}
+.note-card.pinned{border-left-color:var(--accent)}
+.note-card.editing{cursor:default;border-color:var(--accent2)}
+.note-card-head{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
+.note-card-title{font-weight:700;font-size:14.5px;line-height:1.35;word-break:break-word}
+.note-card-tools{display:flex;gap:2px;flex:none;margin:-2px -4px 0 0}
+.linkbtn.pinned{color:var(--accent)}
+.note-card-text{font-size:13px;color:var(--txt);opacity:.88;line-height:1.5;margin-top:5px;white-space:pre-wrap;word-break:break-word}
+.note-card-meta{font-size:11px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.note-edit-title{font-weight:700;margin-bottom:8px}
+.note-edit-text{resize:vertical;line-height:1.5}
+.ag-item.note{border-left:3px solid var(--accent2)}
+.ag-item.note.pinned{border-left-color:var(--accent)}
+
+/* ---------- Druckansicht: Geburtstagsliste ----------
+   Der Bereich #bdPrint ist am Bildschirm unsichtbar. Beim Klick auf
+   „Drucken“ füllt app.js ihn mit einer hellen Tabelle und setzt
+   body.printing-bd; im Druck wird dann nur diese Tabelle ausgegeben. */
+.bd-print{display:none}
+
+@media print{
+  @page{margin:16mm}
+
+  html,body{height:auto!important;overflow:visible!important}
+  body.printing-bd{
+    display:block!important;
+    background:#fff!important;
+    color:#111!important;
+    min-height:0!important;
+  }
+  /* Alles außer der Drucktabelle ausblenden */
+  body.printing-bd > header,
+  body.printing-bd > main,
+  body.printing-bd > footer,
+  body.printing-bd > .overlay,
+  body.printing-bd > .toast{display:none!important}
+  body.printing-bd .bd-print{display:block!important}
+
+  .bd-print{color:#111;font-size:11pt;line-height:1.4}
+  .bd-print-head{margin-bottom:14px;border-bottom:2px solid #111;padding-bottom:8px}
+  .bd-print h1{font-size:21pt;line-height:1.15;margin:0 0 3px;color:#111}
+  .bd-print-meta{font-size:10pt;color:#555}
+  .bd-print table{width:100%;border-collapse:collapse}
+  .bd-print thead{display:table-header-group}
+  .bd-print th{
+    text-align:left;font-size:9.5pt;text-transform:uppercase;letter-spacing:.06em;
+    color:#555;border-bottom:2px solid #111;padding:6px 8px;
+  }
+  .bd-print td{padding:7px 8px;border-bottom:1px solid #d6d6d6;vertical-align:top}
+  .bd-print tbody tr{break-inside:avoid;page-break-inside:avoid}
+  .bd-print .bd-p-date{width:72px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .bd-print .bd-p-name{font-weight:600}
+  .bd-print .bd-p-year,.bd-print .bd-p-age{width:82px;text-align:right;font-variant-numeric:tabular-nums}
+  .bd-print-foot{margin-top:12px;font-size:9pt;color:#777}
 }
 

@@ -16,7 +16,7 @@ function defaults(){
       {id:uid(), name:"Kids",  color:"#22c55e"},
       {id:uid(), name:"Familie", color:"#f5a524"}
     ],
-    events:[], todos:[],tasks:[],routines:[], birthdays:[], meals:{}, lists:null, rewards:[], points:0, history:[],
+    events:[], todos:[],tasks:[],routines:[], birthdays:[], meals:{}, lists:null, notes:[], rewards:[], points:0, history:[],
     settings:{ weekStart:1, showDone:false, appTitle:"Familienkalender", paidBreakfastMin:0, showMoon:false, showZodiac:false, dayStart:0, dayEnd:24, segTask:"open", segRoutine:"open", segCalTask:"all", segCalRoutine:"all" }
   };
 }
@@ -44,6 +44,7 @@ function refreshFiltered(){
   try{ if(typeof renderCalendar==='function' && document.getElementById('calGrid')) renderCalendar(); }catch(e){}
   try{ if(typeof renderTasks==='function') renderTasks(); }catch(e){}
   try{ if(typeof renderRoutines==='function') renderRoutines(); }catch(e){}
+  try{ if(typeof renderNotes==='function') renderNotes(); }catch(e){}
   try{ if(typeof updateBadges==='function') updateBadges(); }catch(e){}
 }
 function load(){
@@ -54,6 +55,16 @@ function load(){
   if(!S.lists || !S.lists.length){
     S.lists = [{id:uid(), name:"Einkaufsliste", items:[]}];
   }
+  if(!Array.isArray(S.notes)) S.notes = [];
+  else S.notes.forEach(function(n){
+    if(!n) return;
+    if(typeof n.id!=="string" || !n.id) n.id = uid();
+    if(typeof n.title!=="string") n.title = "";
+    if(typeof n.text!=="string") n.text = "";
+    if(typeof n.pinned!=="boolean") n.pinned = !!n.pinned;
+    if(!n.createdAt) n.createdAt = Date.now();
+    if(!n.updatedAt) n.updatedAt = n.createdAt;
+  });
   if(!S.settings) S.settings = defaults().settings;
   if(!Array.isArray(S.birthdays)) S.birthdays = [];
   /* Robustheit: Tag/Monat (und Jahr) immer als Zahl. Sonst scheitert der strikte
@@ -335,6 +346,8 @@ function render(){
   if(curView==="todos") renderTodos();
   if(curView==="meals") renderMeals();
   if(curView==="lists") renderLists();
+  if(curView==="birthdays" && typeof renderBirthdays==="function") renderBirthdays();
+  if(curView==="notes" && typeof renderNotes==="function") renderNotes();
   if(curView==="points") renderPoints();
   if(curView==="settings") renderSettings();
   try{ if(typeof updateWorkLive==="function" && (curView==="cal" || curView==="work" || (!!(typeof workOpenInterval==="function" && workOpenInterval(wkTodayKey()))))) updateWorkLive(); }catch(e){}
@@ -530,6 +543,15 @@ function routineResultHTML(r){
     + '<div class="sub"><span class="pill" style="background:'+c.color+'">'+esc(c.name)+'</span>'+meta+'</div></div>'
     + '</div>';
 }
+function noteResultHTML(n){
+  const title = String(n.title||"").trim() || "Ohne Titel";
+  const preview = notePreview(n.text);
+  return '<div class="ag-item note'+(n.pinned?" pinned":"")+'" data-note-search="'+n.id+'" style="cursor:pointer">'
+    + '<div class="when">'+(n.pinned?"📌":"📓")+'</div>'
+    + '<div><div class="ttl">'+esc(title)+'</div>'
+    + (preview ? '<div class="sub">'+esc(preview)+'</div>' : '')+'</div>'
+    + '</div>';
+}
 function hideCalSearchDrop(){ const w=document.getElementById("calSearchWrap"); if(w) w.hidden = true; }
 function isCalSearchOpen(){ const b=document.getElementById("calSearchBox"); return !!(b && b.classList.contains("active")); }
 function refreshCalSearch(){
@@ -637,6 +659,12 @@ function renderCalSearch(){
     if(!srchTermsMatch(hay, terms)) return;
     items.push({ kind:"routine", date:"", start:"", html:routineResultHTML(r) });
   });
+  (Array.isArray(S.notes)?S.notes:[]).forEach(function(n){
+    if(!n || !inProfile(n.cat)) return;
+    const hay = [n.title||"", n.text||"", "notiz", n.pinned?"angeheftet":""].join(" ").toLowerCase();
+    if(!srchTermsMatch(hay, terms)) return;
+    items.push({ kind:"note", date:"", start:"", html:noteResultHTML(n) });
+  });
   items.sort(function(a,b){
     if(!!a.date!==!!b.date) return a.date ? -1 : 1;
     if(a.date!==b.date) return a.date<b.date?-1:1;
@@ -645,8 +673,8 @@ function renderCalSearch(){
   });
   const info = document.getElementById("calSearchInfo");
   if(info){
-    let nE=0,nT=0,nR=0;
-    items.forEach(function(it){ if(it.kind==="ev") nE++; else if(it.kind==="task") nT++; else nR++; });
+    let nE=0,nT=0,nR=0,nN=0;
+    items.forEach(function(it){ if(it.kind==="ev") nE++; else if(it.kind==="task") nT++; else if(it.kind==="note") nN++; else nR++; });
     let label;
     if(items.length===0) label = "Keine Treffer";
     else {
@@ -654,6 +682,7 @@ function renderCalSearch(){
       if(nE) parts.push(nE+(nE===1?" Termin":" Termine"));
       if(nT) parts.push(nT+(nT===1?" Aufgabe":" Aufgaben"));
       if(nR) parts.push(nR+(nR===1?" Routine":" Routinen"));
+      if(nN) parts.push(nN+(nN===1?" Notiz":" Notizen"));
       label = items.length+" Treffer ("+parts.join(" · ")+")";
     }
     info.textContent = label;
@@ -690,6 +719,11 @@ document.addEventListener("keydown", function(e){
     e.preventDefault();
     if(isCalSearchOpen()) closeCalSearch(); else openCalSearch();
   }
+  if(e.altKey && !e.ctrlKey && !e.metaKey && (e.key==="n"||e.key==="N")){
+    if(document.querySelector(".overlay.open")) return;
+    e.preventDefault();
+    focusNewNote();
+  }
 });
 window.addEventListener("resize", function(){ if(isCalSearchOpen()) sizeCalSearchField(); });
 var __calSearchList=document.getElementById("calSearchList");
@@ -704,6 +738,12 @@ if(__calSearchList) __calSearchList.addEventListener("click", function(e){
   if(ev){ closeCalSearch(); openInfo("ev", ev.dataset.ev); return; }
   const io = e.target.closest("[data-info-open]");
   if(io){ closeCalSearch(); }
+  const ns = e.target.closest("[data-note-search]");
+  if(ns){
+    closeCalSearch();
+    setView("notes");
+    startNoteEdit(ns.dataset.noteSearch);
+  }
 });
 function dvHM(m){
   m = Math.max(0, Math.min(1440, m));
@@ -2776,7 +2816,7 @@ document.getElementById("mealDelete").onclick = ()=>{
 };
 
 /* =========================================================
-   Listen (Einkaufsliste & Co.)
+   Einkaufslisten
    ========================================================= */
 let curList = null;
 function activeList(){ var ls=Array.isArray(S.lists)?S.lists:[]; return ls.find(l=>l.id===curList) || ls[0]; }
@@ -2795,7 +2835,6 @@ function renderLists(){
     document.getElementById("shopProgress").textContent = "0%";
     document.getElementById("shopBar").style.width = "0%";
     document.getElementById("shopList").innerHTML = '<div class="empty"><span class="big">📝</span>Noch keine Liste – lege mit „+ Neue Liste“ eine an.</div>';
-    try{ renderBirthdays(); }catch(e){}
     return;
   }
   if(!Array.isArray(L.items)) L.items = [];
@@ -2817,7 +2856,6 @@ function renderLists(){
       + '<div class="it-actions"><button type="button" class="linkbtn act del" data-li-del="'+i.id+'" title="Löschen">'+ICON_TRASH+'</button></div>'
       + "</div>").join("");
   }
-  try{ renderBirthdays(); }catch(e){}
 }
 var __el=document.getElementById("view-lists"); if(__el)__el.addEventListener("click", e=>{
   const le = e.target.closest("[data-list-edit]");
@@ -2911,7 +2949,169 @@ var __listNameInp = document.getElementById("listName");
 if(__listNameInp) __listNameInp.addEventListener("keydown", e=>{ if(e.key==="Enter") document.getElementById("listSave").click(); });
 
 /* =========================================================
-   Geburtstage (unter „Listen“)
+   Notizen (Notizbuch)
+   ========================================================= */
+let editingNoteId = null;
+let noteDraft = null;
+function visibleNotes(){
+  return (Array.isArray(S.notes)?S.notes:[]).filter(n=>n && inProfile(n.cat));
+}
+function notesSorted(){
+  return visibleNotes().slice().sort(function(a,b){
+    if(!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    return (b.updatedAt||0) - (a.updatedAt||0);
+  });
+}
+function noteDateStr(ts){
+  if(!ts) return "";
+  const d = new Date(ts);
+  if(isNaN(d.getTime())) return "";
+  return pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+function notePreview(txt){
+  const one = String(txt||"").replace(/\s+/g," ").trim();
+  return one.length > 160 ? one.slice(0,160)+"…" : one;
+}
+function noteEditorHTML(n){
+  const d = noteDraft || {title:n.title||"", text:n.text||""};
+  return '<div class="note-card editing" data-note-card="'+n.id+'">'
+    + '<input type="text" class="note-edit-title" data-note-field="title" value="'+esc(d.title)+'" placeholder="Titel (optional)" autocomplete="off">'
+    + '<textarea class="note-edit-text" data-note-field="text" rows="5" placeholder="Notiz schreiben …">'+esc(d.text)+'</textarea>'
+    + '<div class="row note-actions" style="justify-content:flex-end;gap:8px;margin-top:8px">'
+    + '<button type="button" class="btn sm" data-note-cancel="'+n.id+'">Abbrechen</button>'
+    + '<button type="button" class="btn primary sm" data-note-save="'+n.id+'">Speichern</button>'
+    + '</div>'
+    + '</div>';
+}
+function renderNotes(){
+  const box = document.getElementById("notesList");
+  if(!box) return;
+  if(!Array.isArray(S.notes)) S.notes = [];
+  const notes = notesSorted();
+  const count = document.getElementById("notesCount");
+  if(count) count.textContent = notes.length;
+  if(!notes.length){
+    box.innerHTML = '<div class="empty"><span class="big">📓</span>Noch keine Notizen – schreib oben einfach los.</div>';
+    return;
+  }
+  box.innerHTML = notes.map(function(n){
+    if(editingNoteId===n.id) return noteEditorHTML(n);
+    const title = String(n.title||"").trim() || "Ohne Titel";
+    const preview = notePreview(n.text);
+    return '<div class="note-card'+(n.pinned?" pinned":"")+'" data-note-open="'+n.id+'" role="button" tabindex="0">'
+      + '<div class="note-card-head">'
+      + '<div class="note-card-title">'+esc(title)+'</div>'
+      + '<div class="note-card-tools">'
+      + '<button type="button" class="linkbtn act'+(n.pinned?" pinned":"")+'" data-note-pin="'+n.id+'" title="'+(n.pinned?"Anheften lösen":"Anheften")+'" aria-label="'+(n.pinned?"Anheften lösen":"Anheften")+'">📌</button>'
+      + '<button type="button" class="linkbtn act" data-note-edit="'+n.id+'" title="Bearbeiten" aria-label="Bearbeiten">'+ICON_EDIT+'</button>'
+      + '<button type="button" class="linkbtn act del" data-note-del="'+n.id+'" title="Löschen" aria-label="Löschen">'+ICON_TRASH+'</button>'
+      + '</div></div>'
+      + (preview ? '<div class="note-card-text">'+esc(preview)+'</div>' : '')
+      + '<div class="note-card-meta">'+esc(noteDateStr(n.updatedAt))+(n.pinned?" · angeheftet":"")+'</div>'
+      + '</div>';
+  }).join("");
+}
+function startNoteEdit(id){
+  const n = (Array.isArray(S.notes)?S.notes:[]).find(x=>x.id===id);
+  if(!n) return;
+  editingNoteId = id;
+  noteDraft = {title:n.title||"", text:n.text||""};
+  renderNotes();
+  setTimeout(function(){
+    try{
+      const el = document.querySelector('[data-note-card="'+id+'"] .note-edit-text');
+      if(el) el.focus();
+    }catch(e){}
+  }, 20);
+}
+function cancelNoteEdit(){
+  editingNoteId = null; noteDraft = null; renderNotes();
+}
+function saveNoteEdit(id){
+  const n = (Array.isArray(S.notes)?S.notes:[]).find(x=>x.id===id);
+  if(!n || !noteDraft) return;
+  const title = noteDraft.title.trim();
+  const text = noteDraft.text.trim();
+  if(!title && !text){ toast("Leere Notizen werden nicht gespeichert."); return; }
+  n.title = title; n.text = text; n.updatedAt = Date.now();
+  editingNoteId = null; noteDraft = null;
+  save(); renderNotes(); toast("Notiz gespeichert.");
+}
+function addNote(){
+  const t = document.getElementById("noteNewTitle");
+  const x = document.getElementById("noteNewText");
+  if(!t || !x) return;
+  const title = t.value.trim(), text = x.value.trim();
+  if(!title && !text){ toast("Bitte einen Titel oder Text eingeben."); t.focus(); return; }
+  const now = Date.now();
+  S.notes.push({id:uid(), title, text, pinned:false, cat:activeProfile||"", createdAt:now, updatedAt:now});
+  t.value = ""; x.value = "";
+  save(); renderNotes(); t.focus(); toast("Notiz hinzugefügt.");
+}
+function deleteNote(id){
+  const idx = S.notes.findIndex(x=>x.id===id);
+  if(idx<0) return;
+  const removed = S.notes.splice(idx,1)[0];
+  if(editingNoteId===id){ editingNoteId=null; noteDraft=null; }
+  save(); renderNotes();
+  showUndo("Notiz gelöscht", function(){
+    S.notes.splice(Math.min(idx, S.notes.length), 0, removed);
+    save(); renderNotes();
+  });
+}
+var __noteNewSave=document.getElementById("noteNewSave"); if(__noteNewSave) __noteNewSave.onclick = addNote;
+function focusNewNote(){
+  if(typeof setView==="function") setView("notes");
+  const t=document.getElementById("noteNewTitle");
+  if(t) setTimeout(function(){ try{ t.focus(); }catch(e){} }, 20);
+}
+var __btnNewNote=document.getElementById("btnNewNote"); if(__btnNewNote) __btnNewNote.onclick = focusNewNote;
+var __btnNewNoteCal=document.getElementById("btnNewNoteCal"); if(__btnNewNoteCal) __btnNewNoteCal.onclick = focusNewNote;
+["noteNewTitle","noteNewText"].forEach(function(id){
+  const el=document.getElementById(id); if(!el) return;
+  el.addEventListener("keydown", function(e){
+    if((e.ctrlKey||e.metaKey) && e.key==="Enter"){ e.preventDefault(); addNote(); }
+    else if(id==="noteNewTitle" && e.key==="Enter"){ e.preventDefault(); document.getElementById("noteNewText").focus(); }
+  });
+});
+var __notesList=document.getElementById("notesList");
+if(__notesList){
+  __notesList.addEventListener("input", function(e){
+    if(!noteDraft) return;
+    const k=e.target.dataset.noteField;
+    if(k==="title") noteDraft.title=e.target.value;
+    if(k==="text") noteDraft.text=e.target.value;
+  });
+  __notesList.addEventListener("keydown", function(e){
+    if((e.ctrlKey||e.metaKey) && e.key==="Enter" && e.target.closest(".note-card.editing")){
+      e.preventDefault(); saveNoteEdit(editingNoteId); return;
+    }
+    if(e.key==="Escape" && e.target.closest(".note-card.editing")){
+      e.preventDefault(); cancelNoteEdit();
+    }
+  });
+  __notesList.addEventListener("click", function(e){
+    const pin=e.target.closest("[data-note-pin]");
+    if(pin){
+      const n=S.notes.find(x=>x.id===pin.dataset.notePin);
+      if(n){ n.pinned=!n.pinned; save(); renderNotes(); }
+      return;
+    }
+    const del=e.target.closest("[data-note-del]");
+    if(del){ deleteNote(del.dataset.noteDel); return; }
+    const edit=e.target.closest("[data-note-edit]");
+    if(edit){ startNoteEdit(edit.dataset.noteEdit); return; }
+    const saveBtn=e.target.closest("[data-note-save]");
+    if(saveBtn){ saveNoteEdit(saveBtn.dataset.noteSave); return; }
+    const cancel=e.target.closest("[data-note-cancel]");
+    if(cancel){ cancelNoteEdit(); return; }
+    const card=e.target.closest("[data-note-open]");
+    if(card){ startNoteEdit(card.dataset.noteOpen); return; }
+  });
+}
+
+/* =========================================================
+   Geburtstage (eigener Reiter)
    ========================================================= */
 function birthdaySortKey(b){ return ((b&&b.month)||0)*100 + ((b&&b.day)||0); }
 /* Anzeige-Sortierung: aufsteigend im Verlauf des Jahres (Januar → Dezember). */
@@ -3040,6 +3240,47 @@ function renderBirthdays(){
   box.innerHTML=list.map(function(b){ return bdRowHTML(b, next && b.id===next.id); }).join("");
   clampTitles(box);
 }
+/* Druckansicht: die Geburtstagsliste als helle Tabelle aufs Papier bringen.
+   Der Ausdruck enthält nur diese Tabelle (siehe @media print in style.css). */
+function printBirthdays(){
+  var list=birthdaysSorted();
+  if(!list.length){ toast("Noch keine Geburtstage erfasst."); return; }
+  var sheet=document.getElementById("bdPrint");
+  if(!sheet){ window.print(); return; }
+  var t=today();
+  var stand=t.getDate()+". "+MONTHS[t.getMonth()]+" "+t.getFullYear();
+  var rows=list.map(function(b){
+    var date=(b.day<10?"0":"")+b.day+"."+(b.month<10?"0":"")+b.month+".";
+    var age="–";
+    if(b.year){
+      var next=nextBirthdayDate(b);
+      if(next) age=next.getFullYear()-Number(b.year);
+    }
+    return '<tr>'
+      + '<td class="bd-p-date">'+date+'</td>'
+      + '<td class="bd-p-name">'+esc(b.name)+'</td>'
+      + '<td class="bd-p-year">'+(b.year?esc(String(b.year)):"–")+'</td>'
+      + '<td class="bd-p-age">'+age+'</td>'
+      + '</tr>';
+  }).join("");
+  var appName=(S.settings && S.settings.appTitle) ? S.settings.appTitle : "Familienkalender";
+  sheet.innerHTML='<div class="bd-print-head">'
+    + '<h1>Geburtstagsliste</h1>'
+    + '<div class="bd-print-meta">'+esc(appName)+' · Stand: '+stand+' · '+list.length+(list.length===1?" Eintrag":" Einträge")+'</div>'
+    + '</div>'
+    + '<table class="bd-print-table">'
+    + '<thead><tr><th class="bd-p-date">Datum</th><th>Name</th><th class="bd-p-year">Jahrgang</th><th class="bd-p-age">Alter</th></tr></thead>'
+    + '<tbody>'+rows+'</tbody>'
+    + '</table>'
+    + '<div class="bd-print-foot">Alter: wird am nächsten Geburtstag erreicht.</div>';
+  document.body.classList.add("printing-bd");
+  var cleanup=function(){
+    document.body.classList.remove("printing-bd");
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  try{ window.print(); }catch(e){ cleanup(); }
+}
 var editingBirthday=null;
 function openBirthday(id){
   var b = id ? (Array.isArray(S.birthdays)?S.birthdays:[]).find(function(x){ return x.id===id; }) : null;
@@ -3049,6 +3290,7 @@ function openBirthday(id){
   document.getElementById("bdDay").value = b && b.day ? b.day : "";
   document.getElementById("bdMonth").value = b && b.month ? b.month : 1;
   document.getElementById("bdYear").value = b && b.year ? b.year : "";
+  var nEl=document.getElementById("bdNote"); if(nEl) nEl.value = b && b.note ? String(b.note).replace(/\r\n?/g,"\n") : "";
   var del=document.getElementById("bdDelete"); if(del) del.style.display = b ? "" : "none";
   openModal("bdModal");
   setTimeout(function(){ try{ document.getElementById("bdName").focus(); }catch(e){} },30);
@@ -3065,7 +3307,9 @@ function saveBirthday(){
   if(year!=null && (year<1900 || year>2100)){ toast("Bitte ein Jahr zwischen 1900 und 2100 angeben."); return; }
   if(!day || day<1 || day>bdDaysInMonth(month, year||2000)){ toast("Bitte einen gültigen Tag angeben."); return; }
   var wasEdit=!!editingBirthday;
-  var data={name:name, day:day, month:month, year:year};
+  var nEl=document.getElementById("bdNote");
+  var note=nEl ? String(nEl.value||"").replace(/\r\n?/g,"\n").replace(/^\s+|\s+$/g,"") : "";
+  var data={name:name, day:day, month:month, year:year, note:note};
   if(wasEdit) Object.assign(editingBirthday, data);
   else { if(!Array.isArray(S.birthdays)) S.birthdays=[]; S.birthdays.push(Object.assign({id:uid()}, data)); }
   editingBirthday=null;
@@ -3118,11 +3362,12 @@ if(__bdMonthSel && !__bdMonthSel.options.length){
   __bdMonthSel.value="1";
 }
 var __bdNew=document.getElementById("btnNewBirthday"); if(__bdNew) __bdNew.onclick=function(){ openBirthday(null); };
+var __bdPrint=document.getElementById("btnPrintBirthdays"); if(__bdPrint) __bdPrint.onclick=printBirthdays;
 var __bdSave=document.getElementById("bdSave"); if(__bdSave) __bdSave.onclick=saveBirthday;
 var __bdDel=document.getElementById("bdDelete"); if(__bdDel) __bdDel.onclick=function(){ if(editingBirthday) deleteBirthday(editingBirthday.id); };
 var __bdNameInp=document.getElementById("bdName"); if(__bdNameInp) __bdNameInp.addEventListener("keydown", function(e){ if(e.key==="Enter") saveBirthday(); });
 var __bdYearInp=document.getElementById("bdYear"); if(__bdYearInp) __bdYearInp.addEventListener("keydown", function(e){ if(e.key==="Enter") saveBirthday(); });
-var __bdList=document.getElementById("view-lists");
+var __bdList=document.getElementById("view-birthdays");
 if(__bdList) __bdList.addEventListener("click", function(e){
   var ed=e.target.closest("[data-bd-edit]");
   if(ed){ openBirthday(ed.getAttribute("data-bd-edit")); return; }
