@@ -47,14 +47,7 @@ function refreshFiltered(){
   try{ if(typeof renderNotes==='function') renderNotes(); }catch(e){}
   try{ if(typeof updateBadges==='function') updateBadges(); }catch(e){}
 }
-function load(){
-  try{
-    const raw = localStorage.getItem(KEY);
-    S = raw ? Object.assign(defaults(), JSON.parse(raw)) : defaults();
-  }catch(e){ S = defaults(); }
-  if(!S.lists || !S.lists.length){
-    S.lists = [{id:uid(), name:"Einkaufsliste", items:[]}];
-  }
+function normalizeNotes(){
   if(!Array.isArray(S.notes)) S.notes = [];
   else S.notes.forEach(function(n){
     if(!n) return;
@@ -65,6 +58,16 @@ function load(){
     if(!n.createdAt) n.createdAt = Date.now();
     if(!n.updatedAt) n.updatedAt = n.createdAt;
   });
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    S = raw ? Object.assign(defaults(), JSON.parse(raw)) : defaults();
+  }catch(e){ S = defaults(); }
+  if(!S.lists || !S.lists.length){
+    S.lists = [{id:uid(), name:"Einkaufsliste", items:[]}];
+  }
+  normalizeNotes();
   if(!S.settings) S.settings = defaults().settings;
   if(!Array.isArray(S.birthdays)) S.birthdays = [];
   /* Robustheit: Tag/Monat (und Jahr) immer als Zahl. Sonst scheitert der strikte
@@ -2986,7 +2989,7 @@ function noteEditorHTML(n){
 function renderNotes(){
   const box = document.getElementById("notesList");
   if(!box) return;
-  if(!Array.isArray(S.notes)) S.notes = [];
+  normalizeNotes();
   const notes = notesSorted();
   const count = document.getElementById("notesCount");
   if(count) count.textContent = notes.length;
@@ -5185,6 +5188,7 @@ function cloudApplyRemote(data, remoteAt){
   try{
     S = Object.assign(defaults(), data);
     if(!S.lists || !S.lists.length) S.lists = [{id:uid(), name:"Einkaufsliste", items:[]}];
+    normalizeNotes();
     if(!S.settings) S.settings = defaults().settings;
     if(!Array.isArray(S.birthdays)) S.birthdays = [];
     curList = null;

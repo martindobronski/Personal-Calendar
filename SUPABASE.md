@@ -16,6 +16,12 @@ Das legt die Tabelle `kalender_state` (eine Zeile pro Konto, der komplette
 Kalender als `jsonb`) mit Row-Level-Security an: Jede(r) sieht und ändert nur
 die eigenen Daten.
 
+Der gespeicherte JSON-Blob umfasst den gesamten App-Zustand – auch die
+**Notizen** (`notes`), Einkaufslisten, Geburtstage, Termine, Aufgaben,
+Routinen, Mahlzeiten, Punkte und Einstellungen. Es ist keine zusätzliche
+Tabelle oder Spalte nötig: Jede Notiz-Änderung löst denselben automatischen
+Upload aus wie jede andere Änderung.
+
 ## 2. Anmeldung (E-Mail-Link) konfigurieren
 
 ### Authentication → Sign In / Providers (die vier Schalter)
