@@ -1181,7 +1181,13 @@ body.cal-day #view-cal .cal-side .side-top{display:none}
 .note-card-tools{display:flex;gap:2px;flex:none;margin:-2px -4px 0 0}
 .linkbtn.pinned{color:var(--accent)}
 .note-card-text{font-size:13px;color:var(--txt);opacity:.88;line-height:1.5;margin-top:5px;white-space:pre-wrap;word-break:break-word}
-.note-card-meta{font-size:11px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.note-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.note-card-meta{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.note-convert-btn{
+  background:transparent;border:1px solid var(--line);border-radius:8px;
+  color:var(--accent2);font-size:11.5px;font-weight:650;padding:3px 8px;flex:none;
+}
+.note-convert-btn:hover{background:var(--card2);border-color:var(--accent2);color:var(--txt)}
 .note-edit-title{font-weight:700;margin-bottom:8px}
 .note-edit-text{resize:vertical;line-height:1.5}
 .ag-item.note{border-left:3px solid var(--accent2)}

@@ -2505,6 +2505,7 @@ var __btnNewTask=document.getElementById("btnNewTask"); if(__btnNewTask) __btnNe
 var __btnNewTaskCal=document.getElementById("btnNewTaskCal"); if(__btnNewTaskCal) __btnNewTaskCal.onclick = ()=>openTodo(null, "task");
 var __btnNewRoutine=document.getElementById("btnNewRoutine"); if(__btnNewRoutine) __btnNewRoutine.onclick = ()=>openTodo(null, "routine");
 function openTodo(id, mode){
+  convertingNote = null;
   tdMode = mode || "task";
   editingTodo = null; editingRoutine = null;
   if(id!=null){
@@ -2687,6 +2688,16 @@ document.getElementById("tdSave").onclick = ()=>{
       const t = Object.assign({id:uid(), done:false, lastDone:null}, data);
       S.todos.push(t);
       if(doneNow) setTaskDone(t, true);
+      if(convertingNote){
+        const n = convertingNote;
+        const idx = S.notes.findIndex(x=>x.id===n.id);
+        if(idx>=0) S.notes.splice(idx,1);
+        showUndo("Notiz in Aufgabe umgewandelt", function(){
+          S.todos = S.todos.filter(x=>x.id!==t.id);
+          if(!S.notes.some(x=>x.id===n.id)) S.notes.splice(Math.min(idx, S.notes.length), 0, n);
+          save(); render();
+        });
+      }
     }
   }
   save(); closeModals(); render(); toast("Eintrag gespeichert.");
@@ -3010,7 +3021,10 @@ function renderNotes(){
       + '<button type="button" class="linkbtn act del" data-note-del="'+n.id+'" title="Löschen" aria-label="Löschen">'+ICON_TRASH+'</button>'
       + '</div></div>'
       + (preview ? '<div class="note-card-text">'+esc(preview)+'</div>' : '')
+      + '<div class="note-card-foot">'
       + '<div class="note-card-meta">'+esc(noteDateStr(n.updatedAt))+(n.pinned?" · angeheftet":"")+'</div>'
+      + '<button type="button" class="note-convert-btn" data-note-convert="'+n.id+'" title="Notiz in eine Aufgabe umwandeln">→ Aufgabe</button>'
+      + '</div>'
       + '</div>';
   }).join("");
 }
@@ -3039,6 +3053,25 @@ function saveNoteEdit(id){
   n.title = title; n.text = text; n.updatedAt = Date.now();
   editingNoteId = null; noteDraft = null;
   save(); renderNotes(); toast("Notiz gespeichert.");
+}
+function noteTaskTitle(n){
+  const t = String(n.title||"").trim();
+  if(t) return t;
+  const text = String(n.text||"").trim();
+  if(!text) return "Aufgabe aus Notiz";
+  const firstLine = text.split(/\r?\n/)[0].trim();
+  const sentence = firstLine.split(/[.!?]/)[0].trim() || firstLine;
+  return sentence.length > 80 ? sentence.slice(0,79).trimEnd()+"…" : sentence;
+}
+let convertingNote = null;
+function convertNoteToTask(id){
+  const n = (Array.isArray(S.notes)?S.notes:[]).find(x=>x.id===id);
+  if(!n) return;
+  openTodo(null, "task");
+  convertingNote = n;
+  document.getElementById("tdTitle").value = noteTaskTitle(n);
+  document.getElementById("tdNote").value = n.text || "";
+  tdFillCat(n.cat || activeProfile || (S.categories[0]||{}).id);
 }
 function addNote(){
   const t = document.getElementById("noteNewTitle");
@@ -3094,6 +3127,8 @@ if(__notesList){
     }
   });
   __notesList.addEventListener("click", function(e){
+    const conv=e.target.closest("[data-note-convert]");
+    if(conv){ convertNoteToTask(conv.dataset.noteConvert); return; }
     const pin=e.target.closest("[data-note-pin]");
     if(pin){
       const n=S.notes.find(x=>x.id===pin.dataset.notePin);
@@ -3690,7 +3725,10 @@ document.getElementById("btnWipe").onclick = ()=>{
    Modal-Verwaltung & Tastatur
    ========================================================= */
 function openModal(id){ document.getElementById(id).classList.add("open"); }
-function closeModals(){ document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("open")); }
+function closeModals(){
+  convertingNote = null;
+  document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("open"));
+}
 document.querySelectorAll(".overlay").forEach(o=>{
   /* Merken, ob der Mausklick WIRKLICH auf dem Hintergrund begonnen hat.
      Sonst schließt der Dialog beim Textmarkieren (gedrückt im Eingabefeld,
