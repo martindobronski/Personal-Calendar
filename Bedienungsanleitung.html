@@ -111,8 +111,8 @@
   <header class="cover">
     <div class="kicker">Familienkalender</div>
     <h1>Bedienungsanleitung</h1>
-    <p class="lead">Alles für den Familienalltag an einem Ort – Kalender, Aufgaben, Routinen, Mahlzeiten, Einkaufslisten, Geburtstage, Notizen, Punkte und Arbeitszeit. Ohne Konto, ohne Abo.</p>
-    <div class="meta">Version v1.5.76 · Stand 28. Dezember 2026 · Alle Daten bleiben lokal in diesem Browser.</div>
+    <p class="lead">Alles für den Familienalltag an einem Ort – Kalender, Aufgaben, Routinen, Mahlzeiten, Einkaufslisten, Geburtstage, Notizen, Punkte und Arbeitszeit. Ohne Abo: lokal ohne Konto nutzbar oder optional mit Cloud-Sync auf mehreren Geräten.</p>
+    <div class="meta">Version v1.5.77 · Stand 28. Dezember 2026 · Daten lokal im Browser · optionaler Cloud-Sync (Supabase).</div>
   </header>
 
   <nav class="toc">
@@ -133,7 +133,7 @@
     <a href="#s15">15 · Suche &amp; Erinnerungen</a>
     <a href="#s16">16 · Einstellungen</a>
     <a href="#s17">17 · Tastenkürzel</a>
-    <a href="#s18">18 · Datenspeicherung &amp; Backup</a>
+    <a href="#s18">18 · Datenspeicherung, Backup &amp; Cloud-Sync</a>
   </nav>
 
   <h2 id="s1"><span class="n">1</span> Aufbau der Oberfläche</h2>
@@ -379,7 +379,15 @@
 
   <h2 id="s15"><span class="n">15</span> Suche &amp; Erinnerungen</h2>
   <h3>Suche</h3>
-  <p>Mit <span class="kbd">Strg</span>/<span class="kbd">Cmd</span> + <span class="kbd">K</span> oder Klick auf die Lupe öffnest du die Suche. Sie durchsucht <strong>Termine, Aufgaben, Routinen, Notizen und Geburtstage</strong> (Titel, Text bzw. Notiz/Bemerkung, Bereich, Datum, Punkte, Status). Das Ergebnis ist eine Liste, aus der du direkt öffnen, bearbeiten, löschen oder kopieren kannst; ein Klick auf eine Notiz springt zum Reiter „Notizen“, ein Klick auf einen Geburtstag zum Reiter „Geburtstage“ und öffnet den Eintrag zum Bearbeiten.</p>
+  <p>Mit <span class="kbd">Strg</span>/<span class="kbd">Cmd</span> + <span class="kbd">K</span> oder Klick auf die Lupe rechts in der Reiter-Leiste öffnest du die Suche. Sie durchsucht <strong>Termine, Aufgaben, Routinen, Notizen und Geburtstage</strong> – durchsucht werden Titel, Text bzw. Notiz/Bemerkung, Bereich, Datum (auch als <code>TT.MM.</code>), Uhrzeit, Wiederholung, Punkte, Status („erledigt“/„offen“) sowie bei Geburtstagen Monatsname und Jahrgang. Gibst du mehrere Wörter ein, müssen alle im Eintrag vorkommen.</p>
+  <ul>
+    <li>Über den Treffern steht eine Zusammenfassung wie <em>„4 Treffer (2 Termine · 1 Notiz · 1 Geburtstag)“</em>.</li>
+    <li><strong>Termine:</strong> Klick auf die Zeile öffnet den Anzeige-Dialog; rechts in der Zeile gibt es direkte Buttons für <strong>Bearbeiten</strong>, <strong>⧉ Kopieren</strong> und <strong>Löschen</strong>.</li>
+    <li><strong>Aufgaben und Routinen:</strong> Klick öffnet den Anzeige-Dialog (von dort weiter zum Bearbeiten).</li>
+    <li><strong>Notizen:</strong> Klick springt zum Reiter <strong>Notizen</strong> und öffnet die Notiz direkt im Bearbeiten-Modus.</li>
+    <li><strong>Geburtstage:</strong> Die Trefferzeile zeigt neben Datum und Jahrgang auch die Bemerkung; ein Klick öffnet den Reiter <strong>Geburtstage</strong> mit dem Bearbeiten-Dialog.</li>
+    <li>Mit <span class="kbd">Esc</span> schließt du die Suche; das <strong>×</strong> im Suchfeld leert den Suchtext und blendet die Trefferliste aus.</li>
+  </ul>
   <h3>Erinnerungen</h3>
   <p>Die App erinnert automatisch an fällige Einträge, solange die Seite geöffnet ist. Zum Zeitpunkt des Termins (bzw. 08:00 bei ganztägigen Einträgen) erscheint ein Fenster „🔔 Erinnerung". Dort kannst du den Eintrag als erledigt markieren oder <strong>verschieben</strong> – mit einem Klick:</p>
   <ul>
@@ -396,8 +404,9 @@
       <tr><td>Anwendung</td><td><strong>Kalendername</strong> – ändert den Titel oben in der Kopfzeile.</td></tr>
       <tr><td>Arbeitszeit</td><td><strong>Bezahlte Frühstückspause (Minuten)</strong> – wird als Arbeitszeit gezählt und nicht abgezogen.</td></tr>
       <tr><td>Darstellung</td><td><strong>Standard-Farbe</strong> neuer Bereiche, <strong>Wochenbeginn</strong> (Montag/Sonntag), <strong>Tagesansicht-Zeitraum</strong> (z. B. 06:00–22:00), <strong>Mondphase</strong> und <strong>Sternzeichen</strong> ein-/ausblenden.</td></tr>
-      <tr><td>Daten</td><td>Backup/Import, fester Backup-Ordner und Löschen (siehe Kapitel 16).</td></tr>
-      <tr><td>Tastenkürzel</td><td>Kurzübersicht (siehe Kapitel 15).</td></tr>
+      <tr><td>Cloud-Sync</td><td>Statusanzeige, E-Mail-Feld mit <strong>🔑 Anmeldelink senden</strong> bzw. <strong>Abmelden</strong> – optionaler Abgleich über Supabase auf mehreren Geräten (siehe Kapitel 18).</td></tr>
+      <tr><td>Daten</td><td>Backup/Import, fester Backup-Ordner und Löschen (siehe Kapitel 18).</td></tr>
+      <tr><td>Tastenkürzel</td><td>Kurzübersicht in den Einstellungen bzw. Tabelle in Kapitel 17.</td></tr>
       <tr><td>Speicher</td><td>Zeigt den belegten Speicher im Browser.</td></tr>
     </tbody>
   </table>
@@ -418,14 +427,14 @@
   </table>
   <p class="small">Die Kürzel <span class="kbd">←</span>/<span class="kbd">→</span>, <span class="kbd">T</span> und <span class="kbd">N</span> wirken nur im Kalender und nicht, während ein Eingabefeld aktiv ist.</p>
 
-  <h2 id="s18"><span class="n">18</span> Datenspeicherung &amp; Backup</h2>
-  <p>Alle Daten liegen <strong>ausschließlich lokal</strong> in diesem Browser (<code>localStorage</code>). Es gibt kein Konto, keinen Server und kein Tracking.</p>
+  <h2 id="s18"><span class="n">18</span> Datenspeicherung, Backup &amp; Cloud-Sync</h2>
+  <p>Alle Daten liegen immer <strong>lokal in diesem Browser</strong> (<code>localStorage</code>) und funktionieren auch offline. Solange du dich nicht anmeldest, verlässt kein Datum deinen Browser – ohne Konto, ohne Server. Optional kannst du zusätzlich den <strong>Cloud-Sync (Supabase)</strong> aktivieren, um denselben Stand auf Smartphone, Tablet und Computer zu haben.</p>
   <div class="box">
     <div class="bt">Wichtig</div>
-    <p>Wird der Browser-Speicher geleert oder ein anderer Browser/Rechner benutzt, sind die Daten nicht automatisch da. Lege daher regelmäßig ein Backup an.</p>
+    <p>Ohne Cloud-Sync liegen die Daten nur in diesem einen Browser: Wird der Browser-Speicher geleert oder ein anderer Browser/Rechner benutzt, sind sie dort nicht automatisch da. Lege daher regelmäßig ein Backup an – oder nutze den Cloud-Sync.</p>
   </div>
   <ul>
-    <li><strong>⬇️ JSON-Backup</strong> – lädt eine vollständige Sicherung aller Daten herunter.</li>
+    <li><strong>⬇️ JSON-Backup</strong> – lädt eine vollständige Sicherung aller Daten herunter (Termine, Aufgaben, Routinen, Mahlzeiten, Einkaufslisten, Geburtstage, Notizen, Punkte, Arbeitszeiten und Einstellungen).</li>
     <li><strong>⬇️ CSV (Termine)</strong> – exportiert nur die Termine als Tabelle (Semikolon, für Excel).</li>
     <li><strong>⬆️ Import</strong> – stellt ein zuvor gespeichertes JSON-Backup wieder her.</li>
     <li><strong>Alles löschen</strong> – setzt die App komplett zurück (nicht rückgängig zu machen).</li>
@@ -437,8 +446,22 @@
     <p>Der feste Backup-Ordner funktioniert nur in <strong>Chrome/Edge am Computer</strong> (File System Access API). In anderen Browsern (z. B. Safari, Firefox) sowie auf iPhone/iPad ist die Auswahl ausgeblendet; die Backups gehen dann wie gewohnt in den Download-Ordner.</p>
   </div>
 
+  <h3>Cloud-Sync (optional, Supabase)</h3>
+  <p>Mit dem Cloud-Sync wird eine Kopie des kompletten Kalenderstands in eurem eigenen Supabase-Projekt gespeichert. Jede(r) sieht dabei nur die Daten des eigenen Kontos.</p>
+  <ul>
+    <li><strong>Anmelden:</strong> Öffne <strong>Einstellungen → Cloud-Sync</strong>, gib deine E-Mail-Adresse ein und tippe auf <strong>🔑 Anmeldelink senden</strong>. Öffne die Mail und tippe auf den Link – ein Passwort brauchst du nicht. Beim ersten Mal wird das Konto automatisch angelegt. (Voraussetzung: Das Supabase-Projekt ist in der Datei <code>supabase.config.js</code> eingetragen; sonst erscheint im Statusfeld „Cloud-Sync nicht eingerichtet“.)</li>
+    <li><strong>Was synchronisiert wird:</strong> Alles gemeinsam – Termine, Aufgaben, Routinen, Mahlzeiten, Einkaufslisten, Geburtstage samt Bemerkungen, <strong>Notizen</strong>, Punkte &amp; Belohnungen, Arbeitszeiten und Einstellungen.</li>
+    <li><strong>Automatischer Abgleich:</strong> Deine Änderungen werden im angemeldeten Zustand nach etwa 1 Sekunde automatisch hochgeladen (Statusanzeige z.&nbsp;B. „Synchronisiert · 14:05“). Änderungen von anderen Geräten holt sich die App beim Öffnen und beim Zurückwechseln auf den Browser-Tab – nicht aber, während ein Dialog offen ist oder gerade gespeichert wird.</li>
+    <li><strong>Offline:</strong> Ohne Internetverbindung läuft alles normal lokal weiter. Sobald wieder eine Internetverbindung besteht, werden nicht hochgeladene Änderungen automatisch nachgeholt.</li>
+    <li><strong>Zweites Gerät einbinden:</strong> Öffne die App dort und melde dich unter <strong>Einstellungen → Cloud-Sync</strong> mit <em>derselben E-Mail-Adresse</em> an. Nach dem Antippen des Anmeldelinks wird der Cloud-Stand geladen bzw. mit dem lokalen Stand abgeglichen.</li>
+    <li><strong>Welcher Stand gewinnt?</strong> Es gilt die zuletzt gespeicherte Fassung (neuester Zeitstempel). Die App führt keine einzelnen Einträge zeilenweise zusammen: Bearbeite deshalb denselben Kalender nicht gleichzeitig in zwei Browser-Tabs oder auf zwei Geräten, sonst überschreibt die später gespeicherte Fassung die andere.</li>
+    <li><strong>Abmelden:</strong> Der Button <strong>Abmelden</strong> beendet nur den Abgleich – alle lokalen Daten bleiben im Browser erhalten.</li>
+    <li><strong>Alles löschen:</strong> <strong>Einstellungen → Daten → Alles löschen</strong> setzt auch den Cloud-Stand zurück, wenn du gerade angemeldet bist. Der Bestätigungsdialog weist ausdrücklich darauf hin.</li>
+    <li>Den Anmeldelink solltest du innerhalb von etwa einer Stunde öffnen; ist er abgelaufen, fordere einfach einen neuen an.</li>
+  </ul>
+
   <hr>
-  <p class="small">Familienkalender · Bedienungsanleitung zu Version v1.5.76 · Stand 28. Dezember 2026. Mit ♥ für den Familienalltag.</p>
+  <p class="small">Familienkalender · Bedienungsanleitung zu Version v1.5.77 · Stand 28. Dezember 2026. Mit ♥ für den Familienalltag.</p>
 
 </div>
 </body>
