@@ -518,6 +518,7 @@ function renderCalendar(){
   renderAgenda(); try{if(typeof updateWorkLive==="function") updateWorkLive();}catch(e){}
   try{ if(typeof renderCalSide==="function") renderCalSide(); }catch(e){}
   refreshCalSearch();
+  try{ if(typeof refreshDayDrag==="function") refreshDayDrag(); }catch(e){}
   }catch(e){ reportRenderError(e); }
 }
 function setCalMode(m){
@@ -931,7 +932,7 @@ function renderDayView(){
       grid+='<div class="dv-ev dv-ev-term'+(eventIsDone(it.ev)?" done":"")+(short?" dv-ev-short":"")+past+'" data-ev="'+it.ev.id+'" style="'+style+';--c:'+c.color+'" title="'+esc((tRange?tRange+" · ":"")+it.ev.title+(repL?" · "+repL:""))+'">'
           + '<div class="dv-ev-t">'+esc(it.ev.start||"")+(it.ev.end?"–"+esc(it.ev.end):"")+"</div>"
           + '<div class="dv-ev-n">'+(repL?'<span class="rep">↻</span>':"")+esc(it.ev.title)+"</div>"
-          + '<div class="dv-ev-resize" style="position:absolute;left:0;right:0;bottom:0;height:6px;cursor:ns-resize"></div>'
+          + (!eventIsDone(it.ev) ? '<div class="dv-ev-resize" title="Dauer ändern"></div>' : "")
           + '</div>';
     } else {
       const c=cat(it.task.cat);
@@ -943,7 +944,7 @@ function renderDayView(){
           + '<button type="button" class="task-toggle task-check'+(tDone?" on":"")+'" data-task-toggle-id="'+it.task.id+'" title="'+(tDone?"Wieder öffnen":"Erledigt abhaken")+'">'+(tDone?"✓":"")+'</button>'
           + '<span class="dv-ev-t">'+esc(tStart)+(tEnd?"–"+esc(tEnd):"")+'</span>'
           + '<span class="dv-ev-n">'+esc(it.task.title)+"</span>"
-          + '<div class="dv-ev-resize" style="position:absolute;left:0;right:0;bottom:0;height:6px;cursor:ns-resize"></div>'
+          + (!tDone ? '<div class="dv-ev-resize" title="Dauer ändern"></div>' : "")
           + '</div>';
     }
   });
@@ -1202,12 +1203,15 @@ function positionGhost(d, e){
     d.ghost.style.top = (e.clientY + 10) + "px";
   }
 }
+function daysBetween(aKey, bKey){
+  return Math.round((parseISO(bKey) - parseISO(aKey)) / 86400000);
+}
 function updateGhostText(d){
   if(!d.ghost) return;
   if(d.mode==="move-day"){
     let key;
-    if(d.el.closest("#calGrid")){ key = d.dropKey || d.origKey; }
-    else { key = iso(addDays(parseISO(d.origKey), d.dayShift)); }
+    if(d.el.closest("#calGrid")){ key = d.dropKey || d.grabKey || d.origKey; }
+    else { key = d.dropKey || iso(addDays(parseISO(d.grabKey || d.origKey), d.dayShift || 0)); }
     d.ghost.textContent = d.origTitle + " → " + dvShortDate(key);
   }
 }
@@ -1275,6 +1279,152 @@ function commitSpan(d){
   const endDate = d.curSpan <= 1 ? "" : iso(addDays(parseISO(d.origKey), d.curSpan - 1));
   d.obj.endDate = endDate;
 }
+
+/* Einheitliches Verschieben / Skalieren von Terminen (Monat, 4-Tage, Tag). */
+let pendingRepDrag = null;
+function eventDragPlan(d){
+  const ev = d.obj;
+  if(!ev) return null;
+  const isFour = d.scope === "four";
+  const grabKey = d.grabKey || d.baseKey || d.origKey || ev.date;
+  let dayDelta = 0, timeTouched = false, spanTouched = false;
+  let newStart = ev.start || "", newEnd = ev.end || "";
+  const origSpan = d.origSpan || evDays(ev);
+  let newSpan = origSpan;
+
+  if(d.mode === "time" || d.mode === "move-time"){
+    timeTouched = true;
+    newStart = dvHM(d.curStart);
+    newEnd = (d.hadEnd || d.mode === "resize-end") ? dvHM(d.curEnd >= 1440 ? 1439 : d.curEnd) : (ev.end || "");
+    if(isFour){
+      const dk = d.dropKey || d.baseKey || grabKey;
+      dayDelta = daysBetween(grabKey, dk);
+    } else {
+      dayDelta = d.dayShift || 0;
+    }
+  } else if(d.mode === "resize" || d.mode === "resize-end"){
+    timeTouched = true;
+    newEnd = dvHM(d.curEnd >= 1440 ? 1439 : d.curEnd);
+  } else if(d.mode === "day" || d.mode === "move-day"){
+    const dk = d.dropKey || grabKey;
+    dayDelta = daysBetween(grabKey, dk);
+  } else if(d.mode === "span" || d.mode === "resize-span"){
+    spanTouched = true;
+    newSpan = Math.max(1, d.curSpan || origSpan);
+  }
+
+  const spanChanged = spanTouched && newSpan !== origSpan;
+  const timeChanged = timeTouched && (newStart !== (ev.start || "") || newEnd !== (ev.end || ""));
+  if(dayDelta === 0 && !spanChanged && !timeChanged) return null;
+
+  const occStart = (ev.repeat && ev.repeat !== "none")
+    ? (evOccStartCovering(ev, grabKey) || d.origKey || ev.date)
+    : ev.date;
+  return {
+    dayDelta: dayDelta,
+    timeChanged: timeChanged,
+    newStart: newStart,
+    newEnd: newEnd,
+    spanChanged: spanChanged,
+    newSpan: newSpan,
+    origSpan: origSpan,
+    occStart: occStart,
+    occNewDate: iso(addDays(parseISO(occStart), dayDelta))
+  };
+}
+function applyEventDrag(target, plan){
+  setEventDate(target, iso(addDays(parseISO(target.date), plan.dayDelta)));
+  if(plan.timeChanged && !target.allDay){
+    target.start = plan.newStart;
+    target.end = plan.newEnd;
+  }
+  if(plan.spanChanged){
+    target.endDate = plan.newSpan <= 1 ? "" : iso(addDays(parseISO(target.date), plan.newSpan - 1));
+  }
+}
+function makeSingleEventCopy(ev, plan){
+  const span = evDays(ev);
+  const copy = Object.assign({}, ev, {
+    id: uid(), repeat: "none", date: plan.occStart,
+    endDate: span > 1 ? iso(addDays(parseISO(plan.occStart), span - 1)) : "",
+    done: false
+  });
+  delete copy.exDates;
+  delete copy.lastDone;
+  delete copy.completedAt;
+  applyEventDrag(copy, plan);
+  return copy;
+}
+function eventDragToast(ev, plan, single){
+  const tag = single ? "Einzeltermin: " : ((ev.repeat && ev.repeat!=="none") ? "Serie: " : "");
+  const targetDate = single ? plan.occNewDate : ev.date;
+  if(plan.spanChanged){
+    toast(tag + (plan.newSpan <= 1 ? "Dauer: 1 Tag" : "Dauer: " + plan.newSpan + " Tage")
+      + (plan.dayDelta ? ", ab " + dvShortDate(targetDate) : ""));
+  } else if(plan.dayDelta){
+    toast(tag + "Verschoben nach " + dvShortDate(targetDate) + (plan.timeChanged ? ", " + plan.newStart : ""));
+  } else {
+    toast(tag + "Zeit geändert: " + plan.newStart + (plan.newEnd ? "–" + plan.newEnd : ""));
+  }
+}
+function eventDragSuppressClick(){
+  window.__dvDrag = true;
+  setTimeout(function(){ window.__dvDrag = false; }, 80);
+}
+function requestEventDragCommit(d){
+  const ev = d.obj;
+  const plan = eventDragPlan(d);
+  if(!ev || !plan){
+    try{ renderCalendar(); }catch(err){}
+    return;
+  }
+  eventDragSuppressClick();
+  if(ev.repeat && ev.repeat !== "none"){
+    pendingRepDrag = { ev: ev, plan: plan };
+    const sub = document.getElementById("repDragSub");
+    if(sub){
+      const what = plan.spanChanged ? "Dauer ändern" : (plan.timeChanged && !plan.dayDelta ? "Uhrzeit ändern" : "Verschieben");
+      sub.textContent = "„" + (ev.title || "") + "“ (" + repLabel(ev.repeat) + ") – " + what
+        + ". Soll die Änderung nur für dieses eine Vorkommen gelten oder für die ganze Serie?";
+    }
+    openModal("repDragModal");
+    return;
+  }
+  applyEventDrag(ev, plan);
+  save();
+  render();
+  eventDragToast(ev, plan, false);
+}
+function finishEventDragSingle(){
+  const p = pendingRepDrag;
+  pendingRepDrag = null;
+  if(!p){ closeModals(); return; }
+  const ev = p.ev, plan = p.plan;
+  if(S.events.indexOf(ev) === -1){ closeModals(); renderCalendar(); return; }
+  if(!Array.isArray(ev.exDates)) ev.exDates = [];
+  if(ev.exDates.indexOf(plan.occStart) === -1) ev.exDates.push(plan.occStart);
+  ev.exDates.sort();
+  S.events.push(makeSingleEventCopy(ev, plan));
+  eventDragSuppressClick();
+  save(); closeModals(); render();
+  eventDragToast(ev, plan, true);
+}
+function finishEventDragSeries(){
+  const p = pendingRepDrag;
+  pendingRepDrag = null;
+  if(!p){ closeModals(); return; }
+  const ev = p.ev, plan = p.plan;
+  applyEventDrag(ev, plan);
+  eventDragSuppressClick();
+  save(); closeModals(); render();
+  eventDragToast(ev, plan, false);
+}
+(function(){
+  const bOne = document.getElementById("repDragOne");
+  const bAll = document.getElementById("repDragAll");
+  if(bOne) bOne.addEventListener("click", finishEventDragSingle);
+  if(bAll) bAll.addEventListener("click", finishEventDragSeries);
+})();
 function refreshDayDrag(){ dvInitDrag(); }
 
 /* =========================================================
@@ -1339,7 +1489,11 @@ function fourViewDragStart(e){
     st.col = col;
     st.baseMin = Number(col.dataset.base) || 0;
     st.baseKey = col.dataset.date;
+    st.grabKey = col.dataset.date;
     st.dropKey = st.baseKey;
+    st.origKey = (item.kind==="ev")
+      ? (evOccStartCovering(item.obj, col.dataset.date) || item.obj.date)
+      : taskDate(item.obj);
     st.hadEnd = (item.kind==="ev") ? !!item.obj.end : !!item.obj.endTime;
     st.origStart = startMin; st.origEnd = endMin;
     st.curStart = startMin; st.curEnd = endMin;
@@ -1347,15 +1501,21 @@ function fourViewDragStart(e){
     st.scroll = document.querySelector("#fourWrap .four-scroll");
     st.ghost = makeGhost(dvTimeLabel(st.curStart, st.hadEnd ? st.curEnd : null), cat(item.obj.cat).color);
   } else {
-    st.baseKey = (item.kind==="ev") ? item.obj.date : taskDate(item.obj);
-    st.origDate = st.baseKey;
+    const adCol = chip.closest(".four-ad-col");
+    const cellKey = (adCol && adCol.dataset.date) || (item.kind==="ev" ? item.obj.date : taskDate(item.obj));
+    st.baseKey = cellKey;
+    st.grabKey = cellKey;
+    st.origDate = (item.kind==="ev") ? item.obj.date : taskDate(item.obj);
+    st.origKey = (item.kind==="ev")
+      ? (evOccStartCovering(item.obj, cellKey) || item.obj.date)
+      : taskDate(item.obj);
     st.origSpan = (item.kind==="ev") ? evDays(item.obj) : taskSpanDays(item.obj);
     st.curSpan = st.origSpan;
-    st.dropKey = st.baseKey;
+    st.dropKey = cellKey;
     st.mode = e.target.closest(".dv-ad-resize") ? "span" : "day";
     st.ghost = makeGhost(st.mode==="span"
       ? (st.curSpan + (st.curSpan===1 ? " Tag" : " Tage"))
-      : (st.origTitle + " → " + dvShortDate(st.baseKey)), cat(item.obj.cat).color);
+      : (st.origTitle + " → " + dvShortDate(cellKey)), cat(item.obj.cat).color);
   }
   el.classList.add("dragging");
   dvDragState = st;
@@ -1380,16 +1540,14 @@ function fourDragMove(d, e){
     d.el.style.height = Math.max((ende - d.curStart) * DV_PXM, 20) + "px";
     fourDragLabel(d);
   } else if(d.mode==="day"){
-    const key = fourColKeyFromX(e.clientX) || d.baseKey;
+    const key = fourColKeyFromX(e.clientX) || d.grabKey || d.baseKey;
     d.dropKey = key;
     fourSetDropTarget(key);
     if(d.ghost) d.ghost.textContent = d.origTitle + " → " + dvShortDate(key);
   } else if(d.mode==="span"){
-    const cols = document.querySelectorAll("#fourGrid .four-cols .four-col");
-    const keys = [].map.call(cols, function(c){ return c.dataset.date; });
-    const key = fourColKeyFromX(e.clientX) || d.baseKey;
-    const bi = keys.indexOf(d.origDate), ti = keys.indexOf(key);
-    d.curSpan = (bi >= 0 && ti >= 0) ? Math.max(1, ti - bi + 1) : d.origSpan;
+    const col = document.querySelector("#fourGrid .four-cols .four-col");
+    const colW = (col && col.getBoundingClientRect().width) || d.pxDay || 80;
+    d.curSpan = Math.max(1, d.origSpan + Math.round((e.clientX - d.startX) / colW));
     if(d.ghost) d.ghost.textContent = d.curSpan + (d.curSpan === 1 ? " Tag" : " Tage");
   }
   positionGhost(d, e);
@@ -1409,11 +1567,20 @@ function fourDragCommit(d){
       if(dayChanged){ setTaskDate(d.obj, d.dropKey); changed = true; }
     }
   } else if(d.mode==="day"){
-    changed = !!(d.dropKey && d.dropKey !== d.baseKey);
-    if(changed){ if(d.kind==="ev") setEventDate(d.obj, d.dropKey); else setTaskDate(d.obj, d.dropKey); }
+    const gk = d.grabKey || d.baseKey;
+    const delta = (d.dropKey && gk) ? daysBetween(gk, d.dropKey) : 0;
+    changed = delta !== 0;
+    if(changed){
+      if(d.kind==="ev") setEventDate(d.obj, iso(addDays(parseISO(d.obj.date), delta)));
+      else setTaskDate(d.obj, iso(addDays(parseISO(taskDate(d.obj)), delta)));
+      d.dropKey = d.kind==="ev" ? d.obj.date : taskDate(d.obj);
+    }
   } else if(d.mode==="span"){
     changed = d.curSpan !== d.origSpan;
-    if(changed) d.obj.endDate = d.curSpan <= 1 ? "" : iso(addDays(parseISO(d.origDate), d.curSpan - 1));
+    if(changed){
+      const startKey = d.kind==="ev" ? d.obj.date : taskDate(d.obj);
+      d.obj.endDate = d.curSpan <= 1 ? "" : iso(addDays(parseISO(startKey), d.curSpan - 1));
+    }
   }
   if(!changed) return;
   window.__dvDrag = true;
@@ -1423,7 +1590,7 @@ function fourDragCommit(d){
   if(d.mode==="span") toast(d.curSpan <= 1 ? "Dauer: 1 Tag" : "Dauer: " + d.curSpan + " Tage");
   else if(d.mode==="resize") toast("Ende " + dvHM(d.curEnd >= 1440 ? 1439 : d.curEnd));
   else if(d.kind==="ev" || d.kind==="task"){
-    toast(d.mode==="time" ? "Zeit geändert" : "Verschoben nach " + dvShortDate(d.dropKey));
+    toast(d.mode==="time" ? (d.dropKey !== d.baseKey ? "Verschoben nach " + dvShortDate(d.dropKey) : "Zeit geändert") : "Verschoben nach " + dvShortDate(d.dropKey));
   }
 }
 /* Langes Drücken auf Touch/Stift: Einträge (und ihre Größengriffe) lassen sich
@@ -1574,24 +1741,38 @@ function dayViewDragStart(e){
     state.label = grid ? grid.querySelector(".dv-ev-t") : null;
     state.hadEnd = (item.kind==="ev") ? !!item.obj.end : !!item.obj.endTime;
     state.baseKey = g.dataset.date;
+    state.grabKey = g.dataset.date;
+    state.origKey = (item.kind==="ev") ? (evOccStartCovering(item.obj, g.dataset.date) || item.obj.date) : taskDate(item.obj);
     state.origStart = startMin; state.origEnd = endMin;
     state.curStart = startMin; state.curEnd = endMin;
     state.dayShift = 0;
   } else {
     const span = (item.kind==="ev") ? evDays(item.obj) : taskSpanDays(item.obj);
-    state.origSpan = span; state.origKey = (item.kind==="ev") ? item.obj.date : taskDate(item.obj);
-    state.curSpan = span; state.dayShift = 0; state.dropKey = state.origKey;
+    state.grabKey = iso(selDate);
+    state.origSpan = span;
+    state.origKey = (item.kind==="ev") ? (evOccStartCovering(item.obj, state.grabKey) || item.obj.date) : taskDate(item.obj);
+    state.curSpan = span; state.dayShift = 0; state.dropKey = state.grabKey;
     state.pxDay = 72;
-    state.ghost = makeGhost(state.origTitle + " → " + dvShortDate(state.origKey), cat(item.obj.cat).color);
+    state.ghost = makeGhost(state.origTitle + " → " + dvShortDate(state.grabKey), cat(item.obj.cat).color);
   }
   state.el.classList.add("dragging");
   if(state.el.setPointerCapture){ try{ state.el.setPointerCapture(e.pointerId); }catch(err){} }
   e.preventDefault();
   dvDragState = state;
 }
+function clearCopyModeSilent(){
+  if(!copyEvId) return;
+  copyEvId = null;
+  const bar = document.getElementById("copyBar");
+  if(bar) bar.style.display = "none";
+  const grid = document.getElementById("calGrid");
+  if(grid){
+    grid.classList.remove("copy-mode");
+    grid.querySelectorAll(".ev.copysrc").forEach(function(x){ x.classList.remove("copysrc"); });
+  }
+}
 function monthViewDragStart(e){
   if(e.button != null && e.button !== 0) return;
-  if(copyEvId) return;
   const chip = e.target.closest(".ev[data-ev]") || e.target.closest(".task-chip[data-task-open]");
   if(!chip) return;
   if(e.target.closest(".ev-copy")) return;
@@ -1609,17 +1790,21 @@ function monthViewDragStart(e){
   }
   const mode = resizing ? "resize-span" : "move-day";
   if(beginTouchHold(e, monthViewDragStart)) return;
+  clearCopyModeSilent();
+  const dayCell = chip.closest(".day[data-date]");
+  const grabKey = (dayCell && dayCell.dataset.date) || (item.kind==="ev" ? item.obj.date : taskDate(item.obj));
   const state = {
     kind: item.kind, obj: item.obj, el: chip, mode: mode, pointerId: e.pointerId,
     origTitle: (item.kind==="ev" ? item.obj.title : (item.obj.title || item.obj.text || "")),
-    origSpan: span, origKey: (item.kind==="ev") ? item.obj.date : taskDate(item.obj),
+    origSpan: span,
+    origKey: (item.kind==="ev") ? (evOccStartCovering(item.obj, grabKey) || item.obj.date) : taskDate(item.obj),
+    grabKey: grabKey, dropKey: grabKey,
     curSpan: span, pxDay: cellW,
     startX: e.clientX, startY: e.clientY,
     moved: false, ghost: null
   };
   if(mode==="move-day"){
-    state.dropKey = state.origKey;
-    state.ghost = makeGhost(state.origTitle + " → " + dvShortDate(state.origKey), cat(item.obj.cat).color);
+    state.ghost = makeGhost(state.origTitle + " → " + dvShortDate(grabKey), cat(item.obj.cat).color);
   } else {
     state.ghost = makeGhost(span + " Tage", cat(item.obj.cat).color);
   }
@@ -1672,10 +1857,11 @@ window.addEventListener("pointermove", function(e){
     if(d.el.closest("#calGrid")){
       clearDropTarget();
       const day = dropDayAt(e.clientX, e.clientY);
-      d.dropKey = day ? day.dataset.date : d.origKey;
+      d.dropKey = day ? day.dataset.date : (d.grabKey || d.origKey);
       if(day) day.classList.add("drop-target");
     } else {
       d.dayShift = Math.round(dx / d.pxDay);
+      d.dropKey = iso(addDays(parseISO(d.grabKey || d.origKey), d.dayShift));
     }
     updateGhostText(d);
   } else if(d.mode==="resize-span"){
@@ -1702,13 +1888,19 @@ window.addEventListener("pointerup", function(e){
   try{ if(d.el.releasePointerCapture && d.pointerId != null) d.el.releasePointerCapture(d.pointerId); }catch(err){}
   if(d.armedByTouch) suppressTouchClick(400);
   if(!d.moved) return;
+  if(d.kind==="ev"){ requestEventDragCommit(d); return; }
   if(d.scope==="four"){ fourDragCommit(d); return; }
   let changed = true;
   if(d.mode==="move-time" || d.mode==="resize-end") commitTime(d);
   else if(d.mode==="move-day"){
-    const key = d.el.closest("#calGrid") ? d.dropKey : iso(addDays(parseISO(d.origKey), d.dayShift));
-    changed = !!key && key !== d.origKey;
-    if(changed){ d.dropKey = key; commitMoveDay(d); }
+    const gk = d.grabKey || d.origKey;
+    const key = d.el.closest("#calGrid") ? d.dropKey : iso(addDays(parseISO(gk), d.dayShift || 0));
+    const delta = key ? daysBetween(gk, key) : 0;
+    changed = delta !== 0;
+    if(changed){
+      d.dropKey = key;
+      setTaskDate(d.obj, iso(addDays(parseISO(taskDate(d.obj)), delta)));
+    }
   } else if(d.mode==="resize-span"){
     changed = d.curSpan !== d.origSpan;
     if(changed) commitSpan(d);
@@ -1718,8 +1910,8 @@ window.addEventListener("pointerup", function(e){
   setTimeout(function(){ window.__dvDrag = false; }, 80);
   save();
   render();
-  if(d.mode==="move-day" && d.dropKey && d.dropKey !== d.origKey){
-    toast("Verschoben nach " + dvShortDate(d.dropKey));
+  if(d.mode==="move-day" && changed){
+    toast("Verschoben nach " + dvShortDate(taskDate(d.obj)));
   }
 });
 
@@ -1757,7 +1949,23 @@ function eventOccursOn(ev, key){
   const occ = recurrenceStart(ev, key);
   if(!occ) return false;
   const span = Math.max(1, evDays(ev));
-  return key >= occ && key <= iso(addDays(parseISO(occ), span-1));
+  if(key < occ || key > iso(addDays(parseISO(occ), span-1))) return false;
+  if(Array.isArray(ev.exDates) && ev.exDates.indexOf(occ) !== -1) return false;
+  return true;
+}
+/* Startdatum des Vorkommens, das den Tag key abdeckt (z. B. Fortsetzungstag eines
+   mehrtägigen Termins) – oder "" wenn ev an key nicht stattfindet. */
+function evOccStartCovering(ev, key){
+  if(!ev || !key || !ev.date) return "";
+  if(!ev.repeat || ev.repeat==="none"){
+    return (key >= ev.date && key <= evEndKey(ev)) ? ev.date : "";
+  }
+  const occ = recurrenceStart(ev, key);
+  if(!occ) return "";
+  const span = Math.max(1, evDays(ev));
+  if(key < occ || key > iso(addDays(parseISO(occ), span-1))) return "";
+  if(Array.isArray(ev.exDates) && ev.exDates.indexOf(occ) !== -1) return "";
+  return occ;
 }
 function eventCovers(ev, key){
   if(!ev || typeof ev.date!=="string" || !ev.date) return false;
@@ -1789,8 +1997,10 @@ function copyEventTo(key){
     return;
   }
   const span = evDays(src);
-  S.events.push(Object.assign({}, src, {id:uid(), done:false, lastDone:null, date:key,
-    endDate: span>1 ? iso(addDays(parseISO(key), span-1)) : ""}));
+  const cp = Object.assign({}, src, {id:uid(), done:false, lastDone:null, date:key,
+    endDate: span>1 ? iso(addDays(parseISO(key), span-1)) : ""});
+  delete cp.exDates;
+  S.events.push(cp);
   save(); renderCalendar();
   toast("Kopiert nach "+key.split("-").reverse().join("."));
 }
@@ -1811,7 +2021,7 @@ function chipHTML(ev){
   const rep = repL ? '<span class="rep" title="Wiederholt sich: '+esc(repL)+'">↻</span>' : "";
   const tip = esc(ev.title) + (n>1 ? " ("+evSpanLabel(ev)+")" : "") + (repL ? " · "+esc(repL) : "");
   const canResize = !eventIsDone(ev) && (ev.allDay || n>1);
-  return '<div class="ev'+(ev.id===copyEvId?" copysrc":"")+(eventIsDone(ev)?" done":"")+'" data-ev="'+ev.id+'" style="background:'+c.color+'" title="'+tip+'">'
+  return '<div class="ev'+(ev.id===copyEvId?" copysrc":"")+(eventIsDone(ev)?" done":"")+(canResize?" has-resize":"")+'" data-ev="'+ev.id+'" style="background:'+c.color+'" title="'+tip+'">'
        + '<button class="ev-copy" data-copy="'+ev.id+'" title="Termin kopieren">⧉</button>'
        + t + marker + rep + "<span>" + esc(ev.title) + "</span>"
        + (canResize ? '<span class="chip-resize" title="Dauer ändern"></span>' : "")
@@ -3967,6 +4177,11 @@ document.getElementById("btnWipe").onclick = ()=>{
 function openModal(id){ document.getElementById(id).classList.add("open"); }
 function closeModals(){
   convertingNote = null;
+  if(pendingRepDrag){
+    pendingRepDrag = null;
+    eventDragSuppressClick();
+    try{ renderCalendar(); }catch(e){}
+  }
   document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("open"));
 }
 document.querySelectorAll(".overlay").forEach(o=>{

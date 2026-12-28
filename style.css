@@ -321,6 +321,8 @@ label.fl{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-wei
 .ev span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ev:hover{filter:brightness(1.12)}
 .ev{position:relative;padding-right:8px}
+.ev.has-resize{padding-right:14px}
+.ev.has-resize .ev-copy{right:13px}
 .ev .ev-copy{
   position:absolute;right:2px;top:2px;width:15px;height:15px;padding:0;border:0;border-radius:4px;
   background:rgba(12,18,32,.72);color:#fff;font-size:10px;line-height:1;cursor:pointer;
@@ -336,7 +338,7 @@ label.fl{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-wei
 .ev.hold-wait,.task-chip.hold-wait,.dv-ev.hold-wait,.dv-ad.hold-wait{
   outline:2px solid rgba(245,165,36,.7);outline-offset:1px;filter:brightness(1.15);
 }
-.chip-resize{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:ew-resize;background:transparent}
+.chip-resize{position:absolute;right:0;top:0;bottom:0;width:10px;cursor:ew-resize;background:transparent;z-index:3}
 .chip-resize:hover{background:rgba(255,255,255,.18)}
 .rep{flex:0 0 auto;font-size:10px;opacity:.85;font-style:normal}
 .ev .rep{overflow:visible}
@@ -407,7 +409,7 @@ label.fl{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-wei
 .four-now{position:absolute;left:0;right:0;height:2px;background:#f43f5e;z-index:3;pointer-events:none}
 .four-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#f43f5e}
 .four-col.drop-target,.four-ad-col.drop-target{box-shadow:inset 0 0 0 2px var(--accent);background:rgba(245,165,36,.12)}
-.four-col .dv-ev,.four-ad-col .dv-ad{touch-action:none}
+.four-col .dv-ev,.four-ad-col .dv-ad:not(.dv-ad-hol),#dayView .dv-ad:not(.dv-ad-hol):not(.done){touch-action:none}
 .four-col .dv-ev{font-size:11.5px;padding:2px 5px;border-radius:6px;cursor:pointer}
 .four-col .dv-ev-t{font-size:9.5px}
 .four-col .dv-ev-n{font-size:11px}
@@ -474,6 +476,13 @@ label.fl{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-wei
 .dv-ad-resize:hover{background:rgba(255,255,255,.22)}
 .dv-ev-resize{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize}
 .dv-ev-resize:hover{background:rgba(255,255,255,.16)}
+@media (pointer:coarse), (max-width:640px){
+  .chip-resize{width:14px}
+  .ev.has-resize{padding-right:18px}
+  .ev.has-resize .ev-copy{right:16px}
+  .dv-ad-resize{width:14px}
+  .dv-ev-resize{height:11px}
+}
 .dv-ad:hover{filter:brightness(1.08)}
 .dv-ad-empty{color:var(--muted);font-size:12.5px;padding:5px 0}
 .dv-ad-task .mark{opacity:.75;margin-right:4px}
