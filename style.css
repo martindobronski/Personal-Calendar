@@ -331,6 +331,11 @@ label.fl{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-wei
 .ev:not(.done),.task-chip:not(.done),.dv-ev:not(.done),.dv-ad:not(.done){cursor:grab}
 .ev:not(.done):active,.task-chip:not(.done):active,.dv-ev:not(.done):active,.dv-ad:not(.done):active{cursor:grabbing}
 .ev,.task-chip{touch-action:none}
+.ev,.task-chip,.dv-ev,.dv-ad{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* Kurzes Leuchten, während per Langdrücken der Zieh-Modus geöffnet wird */
+.ev.hold-wait,.task-chip.hold-wait,.dv-ev.hold-wait,.dv-ad.hold-wait{
+  outline:2px solid rgba(245,165,36,.7);outline-offset:1px;filter:brightness(1.15);
+}
 .chip-resize{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:ew-resize;background:transparent}
 .chip-resize:hover{background:rgba(255,255,255,.18)}
 .rep{flex:0 0 auto;font-size:10px;opacity:.85;font-style:normal}

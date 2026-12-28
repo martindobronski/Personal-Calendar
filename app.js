@@ -1319,9 +1319,10 @@ function fourViewDragStart(e){
   if(!item || !item.obj) return;
   if(item.kind==="ev" && eventIsDone(item.obj)) return;
   if(item.kind==="task" && taskIsDone(item.obj)) return;
+  if(beginTouchHold(e, fourViewDragStart)) return;
   const el=timed || chip;
   const st={
-    scope:"four", kind:item.kind, obj:item.obj, el:el,
+    scope:"four", kind:item.kind, obj:item.obj, el:el, pointerId:e.pointerId,
     origTitle:(item.kind==="ev" ? item.obj.title : (item.obj.title || item.obj.text || "")),
     startX:e.clientX, startY:e.clientY, moved:false, ghost:null
   };
@@ -1425,6 +1426,99 @@ function fourDragCommit(d){
     toast(d.mode==="time" ? "Zeit geändert" : "Verschoben nach " + dvShortDate(d.dropKey));
   }
 }
+/* Langes Drücken auf Touch/Stift: Einträge (und ihre Größengriffe) lassen sich
+   erst verschieben, wenn der Finger ca. 300 ms still auf dem Eintrag geblieben ist.
+   Mauszeiger starten weiterhin sofort beim Drücken. */
+const DRAG_HOLD_MS = 300;
+const DRAG_HOLD_SLOP = 10;
+let touchHoldPending = null;
+let touchHoldMovedPtr = null;
+let touchHoldSuppressClickUntil = 0;
+function isTouchLikePointer(e){
+  return e && (e.pointerType === "touch" || e.pointerType === "pen");
+}
+function clearHoldWaitClass(){
+  document.querySelectorAll(".hold-wait").forEach(function(x){ x.classList.remove("hold-wait"); });
+}
+function cancelTouchHold(){
+  if(touchHoldPending){ clearTimeout(touchHoldPending.timer); touchHoldPending = null; }
+  clearHoldWaitClass();
+}
+function suppressTouchClick(ms){
+  touchHoldSuppressClickUntil = Date.now() + (ms || 350);
+}
+function beginTouchHold(e, startFn){
+  if(!isTouchLikePointer(e) || e.__fromLongPress) return false;
+  cancelTouchHold();
+  const target = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentNode : null);
+  if(!target) return true;
+  const visual = (target.closest && target.closest(".dv-ev, .dv-ad, .ev[data-ev], .task-chip[data-task-open]")) || target;
+  const startX = e.clientX, startY = e.clientY, pointerId = e.pointerId;
+  const origPointerType = e.pointerType || "touch";
+  const p = { startX, startY, pointerId, target, startFn, timer:null };
+  clearHoldWaitClass();
+  if(visual && visual.classList) visual.classList.add("hold-wait");
+  p.timer = setTimeout(function(){
+    if(touchHoldPending !== p) return;
+    touchHoldPending = null;
+    clearHoldWaitClass();
+    if(!target.isConnected) return;
+    const proxy = {
+      button:0, pointerId:pointerId, pointerType:origPointerType,
+      clientX:startX, clientY:startY, target:target,
+      preventDefault:function(){}, __fromLongPress:true
+    };
+    try{ startFn(proxy); }catch(err){}
+    const d = dvDragState;
+    if(d){
+      d.armedByTouch = true;
+      d.pointerId = pointerId;
+      if(d.el && d.el.setPointerCapture){ try{ d.el.setPointerCapture(pointerId); }catch(err){} }
+      positionGhost(d, proxy);
+      try{ if(navigator.vibrate) navigator.vibrate(10); }catch(err){}
+    }
+  }, DRAG_HOLD_MS);
+  touchHoldPending = p;
+  return true;
+}
+function abortDragState(d){
+  if(!d) return;
+  if(dvDragState === d) dvDragState = null;
+  if(d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
+  clearDropTarget();
+  fourClearDropTarget();
+  if(d.el){
+    d.el.classList.remove("dragging");
+    try{ if(d.el.releasePointerCapture && d.pointerId != null) d.el.releasePointerCapture(d.pointerId); }catch(err){}
+  }
+  suppressTouchClick(400);
+  if(d.moved){ try{ renderCalendar(); }catch(err){} }
+}
+document.addEventListener("contextmenu", function(e){
+  if(touchHoldPending || dvDragState) e.preventDefault();
+});
+window.addEventListener("click", function(e){
+  if(Date.now() < touchHoldSuppressClickUntil){
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  }
+}, true);
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden){
+    cancelTouchHold();
+    if(dvDragState) abortDragState(dvDragState);
+  }
+});
+window.addEventListener("blur", function(){
+  cancelTouchHold();
+});
+window.addEventListener("pointercancel", function(e){
+  if(touchHoldPending && (!e || e.pointerId == null || e.pointerId === touchHoldPending.pointerId)) cancelTouchHold();
+  if(dvDragState && (!e || dvDragState.pointerId == null || e.pointerId == null || e.pointerId === dvDragState.pointerId)){
+    abortDragState(dvDragState);
+  }
+});
 function dvInitDrag(){
   const dv = document.getElementById("dayView");
   if(dv && !dv.dataset.dragBound){
@@ -1455,10 +1549,11 @@ function dayViewDragStart(e){
   const spanResizing = !!(banner && e.target.closest(".dv-ad-resize"));
   const timeResizing = !!(grid && e.target.closest(".dv-ev-resize"));
   const mode = spanResizing ? "resize-span" : (grid ? (timeResizing ? "resize-end" : "move-time") : "move-day");
+  if(beginTouchHold(e, dayViewDragStart)) return;
   const state = {
     kind: item.kind, obj: item.obj,
     el: grid || banner,
-    mode: mode,
+    mode: mode, pointerId: e.pointerId,
     origTitle: (item.kind==="ev" ? item.obj.title : (item.obj.title || item.obj.text || "")),
     startX: e.clientX, startY: e.clientY,
     moved: false, ghost: null
@@ -1513,8 +1608,9 @@ function monthViewDragStart(e){
     if(!canSpan) return;
   }
   const mode = resizing ? "resize-span" : "move-day";
+  if(beginTouchHold(e, monthViewDragStart)) return;
   const state = {
-    kind: item.kind, obj: item.obj, el: chip, mode: mode,
+    kind: item.kind, obj: item.obj, el: chip, mode: mode, pointerId: e.pointerId,
     origTitle: (item.kind==="ev" ? item.obj.title : (item.obj.title || item.obj.text || "")),
     origSpan: span, origKey: (item.kind==="ev") ? item.obj.date : taskDate(item.obj),
     curSpan: span, pxDay: cellW,
@@ -1533,8 +1629,17 @@ function monthViewDragStart(e){
   dvDragState = state;
 }
 window.addEventListener("pointermove", function(e){
+  const hp = touchHoldPending;
+  if(hp && (e.pointerId == null || e.pointerId === hp.pointerId)){
+    const hdx = e.clientX - hp.startX, hdy = e.clientY - hp.startY;
+    if(Math.sqrt(hdx*hdx + hdy*hdy) > DRAG_HOLD_SLOP){
+      touchHoldMovedPtr = { id:hp.pointerId, until:Date.now()+1500 };
+      cancelTouchHold();
+    }
+  }
   const d = dvDragState;
   if(!d) return;
+  if(d.pointerId != null && e.pointerId != null && d.pointerId !== e.pointerId) return;
   const dx = e.clientX - d.startX, dy = e.clientY - d.startY;
   if(!d.moved){
     if(Math.abs(dx) <= 3 && Math.abs(dy) <= 3) return;
@@ -1580,14 +1685,22 @@ window.addEventListener("pointermove", function(e){
   }
   e.preventDefault();
 });
-window.addEventListener("pointerup", function(){
+window.addEventListener("pointerup", function(e){
+  if(touchHoldPending && (!e || e.pointerId == null || e.pointerId === touchHoldPending.pointerId)) cancelTouchHold();
+  if(touchHoldMovedPtr && (!e || e.pointerId == null || e.pointerId === touchHoldMovedPtr.id)){
+    if(Date.now() < touchHoldMovedPtr.until) suppressTouchClick(250);
+    touchHoldMovedPtr = null;
+  }
   const d = dvDragState;
   if(!d) return;
+  if(d.pointerId != null && e && e.pointerId != null && e.pointerId !== d.pointerId) return;
   dvDragState = null;
   if(d.ghost && d.ghost.parentNode) d.ghost.parentNode.removeChild(d.ghost);
   clearDropTarget();
   fourClearDropTarget();
   d.el.classList.remove("dragging");
+  try{ if(d.el.releasePointerCapture && d.pointerId != null) d.el.releasePointerCapture(d.pointerId); }catch(err){}
+  if(d.armedByTouch) suppressTouchClick(400);
   if(!d.moved) return;
   if(d.scope==="four"){ fourDragCommit(d); return; }
   let changed = true;
