@@ -45,6 +45,7 @@ function refreshFiltered(){
   try{ if(typeof renderTasks==='function') renderTasks(); }catch(e){}
   try{ if(typeof renderRoutines==='function') renderRoutines(); }catch(e){}
   try{ if(typeof renderNotes==='function') renderNotes(); }catch(e){}
+  try{ if(typeof renderBirthdays==='function') renderBirthdays(); }catch(e){}
   try{ if(typeof updateBadges==='function') updateBadges(); }catch(e){}
 }
 /* 1-2-3-Technik: Priorität 0 = Backlog, 1/2/3 = Tagespriorität.
@@ -606,6 +607,29 @@ function noteResultHTML(n){
     + (preview ? '<div class="sub">'+esc(preview)+'</div>' : '')+'</div>'
     + '</div>';
 }
+/* Suchtext für Geburtstage: Name, Bemerkung, Datum, Monatsname und Jahrgang. */
+function birthdayHay(b){
+  if(!b) return "";
+  var day=Number(b.day), month=Number(b.month);
+  var date1=(day && month) ? bdDateText(b) : "";
+  var date2=(day && month) ? pad(day)+"."+pad(month)+"." : "";
+  return [
+    b.name||"", b.note||"", date1, date2, b.year||"",
+    MONTHS[month-1]||"", MONTHS_SHORT[month-1]||"", "geburtstag"
+  ].join(" ").toLowerCase();
+}
+function birthdayResultHTML(b){
+  var when=(b.day && b.month) ? esc(bdDateText(b)) : "🎂";
+  var sub=[];
+  if(b.day && b.month) sub.push(ICON_CAL+" "+when);
+  if(b.year) sub.push("Jg. "+esc(String(b.year)));
+  if(b.note) sub.push(esc(b.note));
+  return '<div class="ag-item bd" data-bd-search="'+b.id+'" style="cursor:pointer" title="Geburtstag bearbeiten">'
+    + '<div class="when">🎂</div>'
+    + '<div><div class="ttl">'+esc(b.name||"")+'</div>'
+    + (sub.length ? '<div class="sub">'+sub.join(" · ")+'</div>' : '')+'</div>'
+    + '</div>';
+}
 function hideCalSearchDrop(){ const w=document.getElementById("calSearchWrap"); if(w) w.hidden = true; }
 function isCalSearchOpen(){ const b=document.getElementById("calSearchBox"); return !!(b && b.classList.contains("active")); }
 function refreshCalSearch(){
@@ -719,6 +743,11 @@ function renderCalSearch(){
     if(!srchTermsMatch(hay, terms)) return;
     items.push({ kind:"note", date:"", start:"", html:noteResultHTML(n) });
   });
+  (Array.isArray(S.birthdays)?S.birthdays:[]).forEach(function(b){
+    if(!b || !srchTermsMatch(birthdayHay(b), terms)) return;
+    var nd = nextBirthdayDate(b);
+    items.push({ kind:"bd", date:nd?iso(nd):"", start:"", html:birthdayResultHTML(b) });
+  });
   items.sort(function(a,b){
     if(!!a.date!==!!b.date) return a.date ? -1 : 1;
     if(a.date!==b.date) return a.date<b.date?-1:1;
@@ -727,8 +756,14 @@ function renderCalSearch(){
   });
   const info = document.getElementById("calSearchInfo");
   if(info){
-    let nE=0,nT=0,nR=0,nN=0;
-    items.forEach(function(it){ if(it.kind==="ev") nE++; else if(it.kind==="task") nT++; else if(it.kind==="note") nN++; else nR++; });
+    let nE=0,nT=0,nR=0,nN=0,nB=0;
+    items.forEach(function(it){
+      if(it.kind==="ev") nE++;
+      else if(it.kind==="task") nT++;
+      else if(it.kind==="note") nN++;
+      else if(it.kind==="bd") nB++;
+      else nR++;
+    });
     let label;
     if(items.length===0) label = "Keine Treffer";
     else {
@@ -737,6 +772,7 @@ function renderCalSearch(){
       if(nT) parts.push(nT+(nT===1?" Aufgabe":" Aufgaben"));
       if(nR) parts.push(nR+(nR===1?" Routine":" Routinen"));
       if(nN) parts.push(nN+(nN===1?" Notiz":" Notizen"));
+      if(nB) parts.push(nB+(nB===1?" Geburtstag":" Geburtstage"));
       label = items.length+" Treffer ("+parts.join(" · ")+")";
     }
     info.textContent = label;
@@ -797,6 +833,12 @@ if(__calSearchList) __calSearchList.addEventListener("click", function(e){
     closeCalSearch();
     setView("notes");
     startNoteEdit(ns.dataset.noteSearch);
+  }
+  const bd = e.target.closest("[data-bd-search]");
+  if(bd){
+    closeCalSearch();
+    setView("birthdays");
+    openBirthday(bd.dataset.bdSearch);
   }
 });
 function dvHM(m){
@@ -3322,10 +3364,11 @@ function bdRowHTML(b, isNext){
   if(b.year) sp.push("Jg. "+esc(String(b.year)));
   if(age!=null) sp.push((passed?"wurde ":"wird ")+age);
   var sub=sp.length ? '<div class="it-sub">'+sp.join(" · ")+'</div>' : "";
+  var noteLine=b.note ? ('<div class="bd-note"'+titleAttr(b.note)+'>'+esc(b.note)+'</div>') : "";
   return '<div class="item bd-item'+(isNext?" next":"")+(passed?" past":"")+'">'
     + '<div class="bd-date"><b>'+b.day+'</b><span>'+esc(MONTHS_SHORT[b.month-1]||"")+'</span></div>'
     + '<div class="bd-main" data-bd-edit="'+b.id+'" role="button" tabindex="0" title="Bearbeiten">'
-    +   '<div class="it-title">'+esc(b.name)+'</div>'+sub
+    +   '<div class="it-title">'+esc(b.name)+'</div>'+sub+noteLine
     + '</div>'
     + chip
     + '<div class="it-actions">'
@@ -3339,18 +3382,25 @@ function renderBirthdays(){
   var list=birthdaysSorted();
   var cnt=document.getElementById("bdCount"); if(cnt) cnt.textContent=list.length;
   var sub=document.getElementById("bdNext");
-  if(!list.length){
-    box.innerHTML='<div class="empty"><span class="big">🎂</span>Noch keine Geburtstage erfasst.</div>';
+  var q=((document.getElementById("bdSearch")||{}).value||"").trim().toLowerCase();
+  var terms=q.split(/\s+/).filter(Boolean);
+  var shown=terms.length ? list.filter(function(b){ return srchTermsMatch(birthdayHay(b), terms); }) : list;
+  if(!shown.length){
+    box.innerHTML=list.length
+      ? '<div class="empty"><span class="big">🔍</span>Keine Geburtstage zu dieser Suche gefunden.</div>'
+      : '<div class="empty"><span class="big">🎂</span>Noch keine Geburtstage erfasst.</div>';
     if(sub) sub.textContent="";
     return;
   }
   var next=null, nDays=null;
-  list.forEach(function(b){ var d=daysUntilBirthday(b); if(d!=null && (nDays==null || d<nDays)){ next=b; nDays=d; } });
+  shown.forEach(function(b){ var d=daysUntilBirthday(b); if(d!=null && (nDays==null || d<nDays)){ next=b; nDays=d; } });
   if(sub){
-    if(next) sub.innerHTML='Nächster: <b>'+esc(next.name)+'</b> · '+bdDateText(next)+' · '+bdCountdownText(nDays);
+    if(next) sub.innerHTML='Nächster: <b>'+esc(next.name)+'</b> · '+bdDateText(next)+' · '+bdCountdownText(nDays)
+      + (terms.length ? ' <span class="muted">('+shown.length+" von "+list.length+')</span>' : '');
+    else if(terms.length) sub.textContent=shown.length+" von "+list.length+" Geburtstagen";
     else sub.textContent="";
   }
-  box.innerHTML=list.map(function(b){ return bdRowHTML(b, next && b.id===next.id); }).join("");
+  box.innerHTML=shown.map(function(b){ return bdRowHTML(b, next && b.id===next.id); }).join("");
   clampTitles(box);
 }
 /* Druckansicht: die Geburtstagsliste als helle Tabelle aufs Papier bringen.
@@ -3480,6 +3530,8 @@ var __bdSave=document.getElementById("bdSave"); if(__bdSave) __bdSave.onclick=sa
 var __bdDel=document.getElementById("bdDelete"); if(__bdDel) __bdDel.onclick=function(){ if(editingBirthday) deleteBirthday(editingBirthday.id); };
 var __bdNameInp=document.getElementById("bdName"); if(__bdNameInp) __bdNameInp.addEventListener("keydown", function(e){ if(e.key==="Enter") saveBirthday(); });
 var __bdYearInp=document.getElementById("bdYear"); if(__bdYearInp) __bdYearInp.addEventListener("keydown", function(e){ if(e.key==="Enter") saveBirthday(); });
+var __bdSearch=document.getElementById("bdSearch");
+if(__bdSearch) __bdSearch.addEventListener("input", function(){ renderBirthdays(); });
 var __bdList=document.getElementById("view-birthdays");
 if(__bdList) __bdList.addEventListener("click", function(e){
   var ed=e.target.closest("[data-bd-edit]");
